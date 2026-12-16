@@ -612,3 +612,189 @@ Konuşma dökümü hazır. Şimdi üç uyarı seviyesini, etki raporunu ve para 
 > Araç — Bash: Fix pattern rule, add precision doc, run tests
 
 > Araç — Bash: Run tests, refresh logs, stage and scan
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Commit and verify final state
+
+> Araç — Bash: Check when the remote branch was updated
+
+**Claude (23:03):**
+
+Aşama 1 kapandı ve üçüncü commit atıldı (`2ac8ddb`); 51 test geçiyor. Push yapmadım. Uzak depoda ilk iki commit zaten var (22:48'de push edilmiş), bekleyen yalnız bu sonuncusu:
+
+```bash
+git push origin main
+```
+
+## Ne temizlendi, ne dışarıda tutuldu
+**Ham dosyalar değişmedi ve hiçbir kayıt silinmedi.** İşlemler okuma sırasında uygulanıyor; ambar henüz yok.
+
+**Hesaplamalara girmeyenler** (67.030 satır = 958 + 10 + 66.062):
+
+| Ne | Sayı | Neden |
+|---|---|---|
+| Birebir tekrar | 958 satır | Ödev kuralı: bir kez sayılır |
+| `adet = 999` | 10 satır | Karantina (senin kararın) |
+
+**Düzeltilen veya dönüştürülen:**
+
+| Ne | Sayı |
+|---|---|
+| 100 kat fiyat (ham değer saklanıyor) | 9 satır |
+| Tarih biçimi | 27.075 satır |
+| Şube kodu yazımı | 16.807 satır |
+| Satıştaki müşteri numarasının CRM ile eşlenmesi | anonim olmayan tüm satırlar |
+| Aynı kişinin iki kaydı (iki kayıt da duruyor) | 51 kişi |
+
+**Tespit edildi ama henüz standart yazıma çevrilmedi (ETL'de yapılacak):** şehir (686 kayıt), segment (347), kategori (19 ürün), aynı güne düşen iki tatil. Boş telefon, maliyet ve doğum yılı alanları boş kalacak.
+
+## Bu turda eklenenler
+- **Uyarı seviyeleri:** normal, inceleme, kritik. `9999` artık kritik olarak raporlanıyor, ama biri karar verene kadar **toplama dahil**. Kritik eşiği (sınırın 10 katı veya 99/999/9999 deseni) veriden türetilmedi, yalnız görünürlük için. Mevcut veride kritik olanlar yalnız karantinadaki 10 satır.
+- **Etki raporu:** dosya başına toplama giren, kritik ve karantinadaki tutar.
+- **Para:** tutarlar için `DECIMAL(18,4)` öneriyorum. Kaynak dokümanlarda yuvarlama kuralı yok; yalnız çıktıda 2 haneye yuvarlamayı seçtim.
+
+## Hangi klasörde ne var
+| Yer | İçerik |
+|---|---|
+| `src/extract`, `src/transform` | Dosya bulma ve okuma; normalizasyon, fiyat düzeltme, kişi eşleme |
+| `src/validation` | Kalite kontrolleri, karantina, denetim ve karar raporları |
+| `src/load`, `analytics`, `forecasting`, `dashboard/`, `sql/` | Henüz boş iskelet |
+| `config/` | Karantina ve uyarı kuralları |
+| [docs/](docs/decisions.md) | Kararlar, mimari, veri sözlüğü, kalite tablosu, K1–K3, [mutabakat](docs/karantina_mutabakat.md), [para tipleri](docs/para_hassasiyeti.md) |
+| [outputs/ai_logs/](outputs/ai_logs/README.md) | Konuşma dökümü, promptlar, ham kayıtlar |
+| `tests/`, `tools/` | Testler; konuşma aktarma aracı |
+| `data/` | Ham veri ve yerel çıktılar (git dışı) |
+
+## Konuşma kayıtlarında eksikler
+- Bu oturumun ham kaydı ve uygulamanın dışa aktarma zip'i `outputs/ai_logs/orijinal/` klasöründe. İçinde e-postan ve ham veri satırları olduğu için git'e girmiyor; **teslim zip'ine eklemelisin**. Zip'in bir kopyası `Downloads` klasöründe de duruyor.
+- Döküm, bu cevabı içermiyor. Teslimden önce `python tools/konusma_aktar.py` komutunu yeniden çalıştır.
+- `PLAN.md` dosyasını oluşturan konuşmayı bulamadım. Başka yerde yaptıysan oradan dışa aktarman gerekiyor; yeniden yazmadım.
+
+`PLAN.md` depoda kalıyor. Aşama 2'ye, yani yıldız şema tasarımına geçeyim mi?
+
+## Prompt 5 — 16.12.2026 23:06
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 1'in sonuçlarını genel olarak onaylıyorum. Ancak Star Schema aşamasına geçmeden önce Aşama 1.1 — Veri Temizleme ve Doğrulama çalışmasını gerçekleştirelim.
+Son raporunda aşağıdaki veri kalitesi sorunlarının tespit edildiğini ancak henüz düzeltilmediğini belirttin:
+
+* 686 müşteri şehir kaydı
+* 347 müşteri segment kaydı
+* 19 ürün kategori kaydı
+* Aynı güne düşen iki tatil kaydı
+
+Bu işlemleri ETL aşamasına bırakmak yerine yeniden kullanılabilir veri temizleme fonksiyonları olarak şimdi tamamla.
+1. Veri temizleme
+Tespit edilen 23 veri kalitesi sorununun tamamını yeniden kontrol et.
+Her sorun için aşağıdakileri doğrula:
+
+* Sorun tespit edilmiş mi?
+* Çözüm kararı verilmiş mi?
+* Gerekli temizleme veya doğrulama fonksiyonu yazılmış mı?
+* Gerçek veri üzerinde uygulanmış mı?
+* Sonucu doğrulanmış mı?
+* Otomatik testi bulunuyor mu?
+
+Eksik olan fonksiyonları tamamla.
+Ham veri dosyalarını kesinlikle değiştirme. Eksik değerleri kanıt olmadan doldurma.
+Tatil verilerinde aynı tarihteki farklı tatil isimlerini kaybetmeden gün bazında tekil bir yapı oluştur.
+2. Temizlenmiş veri çıktıları
+data/cleaned/ klasöründe aşağıdaki denetim dosyalarını oluştur:
+
+* satislar_cleaned.csv
+* musteriler_cleaned.csv
+* musteri_esleme.csv
+* urunler_cleaned.csv
+* subeler_cleaned.csv
+* resmi_tatiller_cleaned.csv
+* doviz_kurlari_cleaned.csv
+
+Karantina kayıtlarını data/rejected/ altında sakla.
+Bu dosyaları manuel olarak değil, Python koduyla üret. Herhangi bir zamanda ham verilerden yeniden oluşturulabilsinler.
+Nihai ETL bu dosyalara bağımlı olmamalıdır. Ham verileri okuyarak aynı temizleme fonksiyonlarını kullanmalıdır.
+3. Veri mutabakatı
+Her veri kaynağı için aşağıdaki bilgileri raporla:
+
+* Ham kayıt sayısı
+* Temizlenmiş kayıt sayısı
+* Düzeltilen kayıt sayısı
+* Tekrarlı kayıt sayısı
+* Birleştirilen kayıt sayısı
+* Karantina kayıt sayısı
+* Eksik değer sayısı
+* Açıklanamayan kayıt sayısı
+
+Satış verilerinde daha önce doğrulanan 66.062 kabul edilen kayıt ve 237.426.473,33 TL net satış tutarını kontrol et. Fark oluşursa gerekçesini açıkla.
+4. Veri kalitesi kontrol tablosu
+23 veri kalitesi sorununun her biri için şu sütunları içeren bir kontrol tablosu oluştur:
+
+* Sorun
+* Kaynak
+* Etkilenen kayıt sayısı
+* Uygulanan çözüm
+* İlgili Python fonksiyonu
+* Temizlik sonrası durum
+* Test sonucu
+* Kalan risk
+
+Mevcut data_quality.xlsx dosyasını bu bilgilerle güncelle.
+5. Güvenlik ve versiyon kontrolü
+
+* Ham ve temizlenmiş müşteri verilerini Git'e ekleme.
+* Konuşma kayıtlarını güncelle.
+* Tüm testleri yeniden çalıştır.
+* Test sonuçlarını ve oluşturulan dosyaları raporla.
+* Yapılan değişiklikleri commit et ancak GitHub'a push etme.
+
+Bu aşamada Star Schema, nihai ETL, DuckDB veri ambarı, tahmin modeli ve dashboard geliştirmesine başlama.
+Veri temizleme ve doğrulama tamamlandıktan sonra onayımı bekle.
+[yapıştırılan metin sonu]
+~~~~
+
+**Claude (23:07):**
+
+Aşama 1.1'e başlıyorum: temizleme fonksiyonlarını yazacağım, denetim dosyalarını ham veriden üreteceğim, 23 sorunu test sonuçlarıyla birlikte kontrol tablosuna işleyeceğim.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Write cleaning functions and export cleaned files
+
+**Claude (23:07):**
+
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Add per-issue tests and control table, then run
+
+**Claude (23:08):**
+
+Birkaç doğrulama 10, 1998, 268 gibi sabit sayılara bakıyor; yeni veride yanlış "BAŞARISIZ" verirlerdi. Bunları ham veriyle karşılaştıran kurallara çeviriyorum.
+
+> Araç — Bash: Run tests and regenerate all reports
+
+**Claude (23:09):**
+
+23 sorunun tamamında kalan ihlal 0 ve testler geçiyor. Şimdi belgeleri ve konuşma kaydını güncelleyip commit atıyorum.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Update docs and logs, stage and scan
+
+**Claude (23:09):**
+
+Kabuk kancası komutu "analiz edilemeyecek kadar uzun" diye durdurdu. Kancayı atlamıyorum; aynı adımları küçük, ayrı komutlara bölüyorum.
+
+> Araç — Write: /private/tmp/claude-501/s/889483917711/scratchpad/scan.py
+
+> Araç — Bash: Look for an existing scan script
+
+> Araç — Write: /private/tmp/claude-501/s/889483917711/scratchpad/scan.py
+
+> Araç — Bash: Update decisions, README and run notes
+
+> Araç — Bash: Run tests, refresh logs and stage files
+
+> Araç — Bash: Scan staged files and count output rows

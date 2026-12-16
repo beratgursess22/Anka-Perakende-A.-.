@@ -49,6 +49,12 @@ flowchart LR
 | Hata günlüğü | `outputs/logs/` ve ambarda yükleme günlüğü |
 | `fact_tahmin` koruması | ETL bu tabloya hiç SQL göndermez; testle doğrulanacak |
 
+## Temizleme katmanı
+
+`load_dataset` (oku, sınıflandır) ve `transform/cleaning.py` (kaynak başına temizle) ETL'nin de
+kullanacağı yoldur. `validation/export_cleaned.py` aynı fonksiyonların sonucunu `data/cleaned/` altına
+denetim için yazar; ETL bu dosyaları **okumaz**.
+
 ## Uyarı seviyeleri
 
 | Seviye | Koşul | Satır toplama girer mi |

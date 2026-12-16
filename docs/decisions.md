@@ -22,6 +22,15 @@ Karar raporu için: yapay zekânın önerisi, alternatifler ve **grubun** nihai 
 
 **Açık risk (K6):** değerlendirmede `9999` gibi bir satır gelirse, biri karar verene kadar toplama dahildir.
 
+## Aşama 1.1 temizleme kuralları (Claude uyguladı, grup onayı bekliyor)
+
+| No | Kural | Alternatif | Gerekçe | Karar |
+|---|---|---|---|---|
+| K8 | Şehirler 81 il listesine eşlenir (`config/referans.json`) | En sık yazımı seçmek | Yeni veride de tutarlı; tanınmayan değer tahmin edilmez | Bekliyor |
+| K9 | Tamamı büyük harfli 26 ad Türkçe İ/I kuralıyla baş harfi büyük yapılır | Olduğu gibi bırakmak | Birleşen kişilerin adları iki kayıtta aynı çıkıyor | Bekliyor |
+| K10 | Aynı satırın farklı yazımlı kopyası da tekrar sayılır | Yalnız birebir kopya | Yeni dosyada çift sayımı önler; bu veride ek satır yok | Bekliyor |
+| K11 | Tanımsız ürün, desteklenmeyen para birimi veya kuru olmayan USD satırı reddedilir | İşaretleyip kabul etmek | Tutar ve referans güvenilir olmaz; bu veride 0 satır | Bekliyor |
+
 ## K1'in otomatik değerlendirme üzerindeki belirsizliği
 
 Değerlendiricinin 999'lu satırları beklenen değerlere katıp katmadığı **bilinmiyor**. `BENIOKU.md` ve

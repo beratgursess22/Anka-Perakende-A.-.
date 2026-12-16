@@ -12,7 +12,13 @@ pip install -r requirements.txt
 
 ## Şu an çalışanlar (Aşama 1)
 
-Kalite tablosu ve veri sözlüğünü yeniden üretmek:
+Temizlenmiş denetim dosyaları (`data/cleaned/`, `data/rejected/`; git dışı):
+
+```bash
+python -m src.validation.export_cleaned --girdi data/raw
+```
+
+Kalite tablosu ve veri sözlüğünü yeniden üretmek (test sonuçları için testleri de çalıştırır):
 
 ```bash
 python -m src.validation.report --girdi data/raw --cikti docs

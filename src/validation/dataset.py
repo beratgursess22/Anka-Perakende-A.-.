@@ -50,6 +50,7 @@ def load_dataset(input_dir: Path, rules_path: Path | None = None) -> Dataset:
 
     customers = _enrich_customers(customers)
     sales = _enrich_sales(sales, branches)
+    sales["_urun_tanimli"] = sales["urun_kodu"].isin(products["urun_kodu"])
     types = dict(zip(customers["_no"].astype(str), customers["_segment"]))
     status = classify(sales, types, load_rules(rules_path))
     sales = sales.join(status.add_prefix("_"))
@@ -78,7 +79,10 @@ def _enrich_sales(sales: pd.DataFrame, branches: pd.DataFrame) -> pd.DataFrame:
     out["_adet"] = pd.to_numeric(out["adet"], errors="coerce")
     out["_fiyat"] = pd.to_numeric(out["birim_fiyat"], errors="coerce")
     out["_indirim"] = pd.to_numeric(out["indirim_orani"], errors="coerce")
-    out["_tekrar"] = out.duplicated(raw_columns)
+    # Birebir kopya, ya da aynı satırın farklı yazımla (tarih biçimi, şube adı) gelmiş kopyası.
+    same_line = ["siparis_no", "satir_no", "islem_tipi", "_gun", "_sube", "musteri_id",
+                 "urun_kodu", "_adet", "_fiyat", "_indirim", "odeme_tipi", "para_birimi"]
+    out["_tekrar"] = out.duplicated(raw_columns) | out.duplicated(same_line)
     # Aynı ürün ve aydaki medyan fiyat: aykırı fiyat tespitinin referansı.
     month = out["_zaman"].dt.to_period("M")
     out["_fiyat_orani"] = out["_fiyat"] / out.groupby([out["urun_kodu"], month])["_fiyat"].transform("median")

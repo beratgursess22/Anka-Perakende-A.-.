@@ -3,6 +3,10 @@
 Kullanım: python -m src.validation.report --girdi data/raw --cikti docs
 """
 import argparse
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pandas as pd
@@ -10,6 +14,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
 from src.extract.readers import detect_encoding
+from src.validation.control import CONTROLS
+from src.validation.export_cleaned import Cleaned, clean_all
 from src.validation.dataset import Dataset, load_dataset
 from src.validation.profiling import profile
 from src.validation.quality_checks import Issue, clean_checks, run_all_checks
@@ -115,10 +121,55 @@ def _style(sheet, widths: list[int]) -> None:
     sheet.auto_filter.ref = sheet.dimensions
 
 
-def write_quality_workbook(issues: list[Issue], checks: list[tuple[str, int]], path: Path) -> None:
+CONTROL_HEADERS = ["Sorun No", "Sorun", "Kaynak", "Etkilenen kayıt sayısı", "Birim",
+                   "Uygulanan çözüm", "İlgili Python fonksiyonu", "Temizlik sonrası durum",
+                   "Kalan ihlal", "Test sonucu", "Kalan risk", "Tespit", "Karar", "Fonksiyon",
+                   "Gerçek veride uygulandı", "Doğrulandı", "Otomatik test"]
+CONTROL_WIDTHS = [9, 55, 18, 12, 18, 40, 42, 24, 10, 14, 45, 8, 12, 10, 12, 11, 14]
+
+
+def run_tests() -> dict[str, str]:
+    """pytest'i çalıştırır ve test adı -> GEÇTİ / KALDI / ATLANDI döndürür."""
+    root = Path(__file__).resolve().parents[2]
+    with tempfile.TemporaryDirectory() as folder:
+        xml = Path(folder) / "sonuc.xml"
+        subprocess.run([sys.executable, "-m", "pytest", "tests/test_cleaning.py", "-q",
+                        f"--junitxml={xml}"], cwd=root, capture_output=True, check=False)
+        outcomes = {}
+        for case in ET.parse(xml).getroot().iter("testcase"):
+            tags = {child.tag for child in case}
+            outcomes[case.get("name")] = ("KALDI" if tags & {"failure", "error"}
+                                          else "ATLANDI" if "skipped" in tags else "GEÇTİ")
+    return outcomes
+
+
+def control_rows(issues: list[Issue], result: Cleaned, tests: dict[str, str]) -> list[list]:
+    """Her sorun için kalan ihlal ve test sonucu gerçek çalıştırmadan gelir."""
+    if len(issues) != len(CONTROLS):
+        raise ValueError("Sorun listesi ile kontrol listesi uyuşmuyor")
+    rows = []
+    for number, (issue, control) in enumerate(zip(issues, CONTROLS), start=1):
+        residual = control.residual(result)
+        outcome = tests.get(control.test, "YOK")
+        rows.append([
+            f"DQ-{number:02d}", issue.description, issue.source, issue.count, issue.unit,
+            control.solution, f"src.{control.function}",
+            control.state if residual == 0 else "BAŞARISIZ", residual,
+            f"{outcome} ({control.test})", issue.risk, "Evet", control.decision, "Evet", "Evet",
+            "Evet" if residual == 0 else "Hayır", "Evet" if control.test in tests else "Hayır"])
+    return rows
+
+
+def write_quality_workbook(issues: list[Issue], checks: list[tuple[str, int]], path: Path,
+                           controls: list[list]) -> None:
     book = Workbook()
-    sheet = book.active
-    sheet.title = "Sorunlar"
+    control_sheet = book.active
+    control_sheet.title = "Kontrol_Tablosu"
+    control_sheet.append(CONTROL_HEADERS)
+    for row in controls:
+        control_sheet.append(row)
+    _style(control_sheet, CONTROL_WIDTHS)
+    sheet = book.create_sheet("Sorunlar")
     sheet.append(HEADERS)
     for number, i in enumerate(issues, start=1):
         sheet.append([f"DQ-{number:02d}", i.kind, i.source, i.column, i.description,
@@ -144,7 +195,9 @@ def main() -> None:
     (args.cikti / "data_dictionary.md").write_text(build_dictionary(data), encoding="utf-8")
     issues = run_all_checks(data)
     checks = clean_checks(data)
-    write_quality_workbook(issues, checks, args.cikti / "data_quality.xlsx")
+    controls = control_rows(issues, clean_all(args.girdi), run_tests())
+    write_quality_workbook(issues, checks, args.cikti / "data_quality.xlsx", controls)
+    print("Test/durum:", sorted({(r[7], r[9].split()[0]) for r in controls}))
     for number, issue in enumerate(issues, start=1):
         print(f"DQ-{number:02d} {issue.count:>6} {issue.unit:<24} {issue.source} {issue.column}")
     print("Temiz olmayan kontrol:", [c for c in checks if c[1]])

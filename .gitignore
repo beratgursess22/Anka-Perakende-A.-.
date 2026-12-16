@@ -10,6 +10,7 @@ data/raw/*
 data/warehouse/*
 data/exports/*
 data/rejected/*
+data/cleaned/*
 outputs/logs/*
 !**/.gitkeep
 *.duckdb

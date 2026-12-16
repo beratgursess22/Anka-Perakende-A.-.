@@ -294,3 +294,83 @@ Star Schema aşamasına geçmeden önce aşağıdaki noktaları dikkate al:
 6. hangi verileri temizledin hangileri kaldır bunları açıkla , buraya kadar yaptığın tüm gelişmleri bana özetle hangi klaösrde ne var bilgilendir
 7. ve bunla birlikte bir uygun commit at ben psuhu yaparım
 ~~~~
+
+## Prompt 5 — 16.12.2026 23:06
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 1'in sonuçlarını genel olarak onaylıyorum. Ancak Star Schema aşamasına geçmeden önce Aşama 1.1 — Veri Temizleme ve Doğrulama çalışmasını gerçekleştirelim.
+Son raporunda aşağıdaki veri kalitesi sorunlarının tespit edildiğini ancak henüz düzeltilmediğini belirttin:
+
+* 686 müşteri şehir kaydı
+* 347 müşteri segment kaydı
+* 19 ürün kategori kaydı
+* Aynı güne düşen iki tatil kaydı
+
+Bu işlemleri ETL aşamasına bırakmak yerine yeniden kullanılabilir veri temizleme fonksiyonları olarak şimdi tamamla.
+1. Veri temizleme
+Tespit edilen 23 veri kalitesi sorununun tamamını yeniden kontrol et.
+Her sorun için aşağıdakileri doğrula:
+
+* Sorun tespit edilmiş mi?
+* Çözüm kararı verilmiş mi?
+* Gerekli temizleme veya doğrulama fonksiyonu yazılmış mı?
+* Gerçek veri üzerinde uygulanmış mı?
+* Sonucu doğrulanmış mı?
+* Otomatik testi bulunuyor mu?
+
+Eksik olan fonksiyonları tamamla.
+Ham veri dosyalarını kesinlikle değiştirme. Eksik değerleri kanıt olmadan doldurma.
+Tatil verilerinde aynı tarihteki farklı tatil isimlerini kaybetmeden gün bazında tekil bir yapı oluştur.
+2. Temizlenmiş veri çıktıları
+data/cleaned/ klasöründe aşağıdaki denetim dosyalarını oluştur:
+
+* satislar_cleaned.csv
+* musteriler_cleaned.csv
+* musteri_esleme.csv
+* urunler_cleaned.csv
+* subeler_cleaned.csv
+* resmi_tatiller_cleaned.csv
+* doviz_kurlari_cleaned.csv
+
+Karantina kayıtlarını data/rejected/ altında sakla.
+Bu dosyaları manuel olarak değil, Python koduyla üret. Herhangi bir zamanda ham verilerden yeniden oluşturulabilsinler.
+Nihai ETL bu dosyalara bağımlı olmamalıdır. Ham verileri okuyarak aynı temizleme fonksiyonlarını kullanmalıdır.
+3. Veri mutabakatı
+Her veri kaynağı için aşağıdaki bilgileri raporla:
+
+* Ham kayıt sayısı
+* Temizlenmiş kayıt sayısı
+* Düzeltilen kayıt sayısı
+* Tekrarlı kayıt sayısı
+* Birleştirilen kayıt sayısı
+* Karantina kayıt sayısı
+* Eksik değer sayısı
+* Açıklanamayan kayıt sayısı
+
+Satış verilerinde daha önce doğrulanan 66.062 kabul edilen kayıt ve 237.426.473,33 TL net satış tutarını kontrol et. Fark oluşursa gerekçesini açıkla.
+4. Veri kalitesi kontrol tablosu
+23 veri kalitesi sorununun her biri için şu sütunları içeren bir kontrol tablosu oluştur:
+
+* Sorun
+* Kaynak
+* Etkilenen kayıt sayısı
+* Uygulanan çözüm
+* İlgili Python fonksiyonu
+* Temizlik sonrası durum
+* Test sonucu
+* Kalan risk
+
+Mevcut data_quality.xlsx dosyasını bu bilgilerle güncelle.
+5. Güvenlik ve versiyon kontrolü
+
+* Ham ve temizlenmiş müşteri verilerini Git'e ekleme.
+* Konuşma kayıtlarını güncelle.
+* Tüm testleri yeniden çalıştır.
+* Test sonuçlarını ve oluşturulan dosyaları raporla.
+* Yapılan değişiklikleri commit et ancak GitHub'a push etme.
+
+Bu aşamada Star Schema, nihai ETL, DuckDB veri ambarı, tahmin modeli ve dashboard geliştirmesine başlama.
+Veri temizleme ve doğrulama tamamlandıktan sonra onayımı bekle.
+[yapıştırılan metin sonu]
+~~~~

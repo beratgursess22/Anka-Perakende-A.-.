@@ -56,6 +56,9 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -
 
     levels, notes = severity(sales, customer_types, rules)
     quantity, critical = rules["karantina"], rules["kritik"]
+    if "_urun_tanimli" in sales:
+        mark(~unreadable & ~sales["_urun_tanimli"], REJECTED, "REFERANS", "Tanımsız ürün kodu")
+        unreadable = unreadable | ~sales["_urun_tanimli"]
     if critical["eylem"] == QUARANTINED:
         mark(~unreadable & (levels == CRITICAL) & ~sales["_adet"].isin(quantity["degerler"]),
              QUARANTINED, critical["kural_id"], critical["aciklama"])
