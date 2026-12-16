@@ -30,12 +30,38 @@ Karar raporu için: yapay zekânın önerisi, alternatifler ve **grubun** nihai 
 | K9 | Tamamı büyük harfli adlar Türkçe İ/I kuralıyla düzeltilir; ham ad korunur | Olduğu gibi bırakmak | Birleşen kişilerin adları aynı çıkıyor | Onaylandı (16.12.2026) |
 | K10 | Kimlik: sipariş no + satır no + işlem tipi. İçerik ve zaman aynıysa tekrar; farklıysa çakışma; farklı zamanlı iadeler ayrı iade | Gün + içerik eşitliği (Claude'un ilk hâli) | İlk hâli saate bakmıyordu: aynı gün iki kısmi iade tek sayılabilirdi | Koşullu onaylandı; koşullar uygulandı |
 | K11 | Referanslar satıştan önce işlenir; eksik referanslı satır reddedilir, saklanır, sonra yeniden işlenir; TRY için kur aranmaz | Yalnız yeni dosyalardaki referanslara bakmak | Artımlı yüklemede referans ambarda ya da sonraki dosyada olabilir | Koşullu onaylandı; koşullar uygulandı |
-| K12 | Çakışmada ilk gelen satır (dosya adı, satır sırası) sayılır, sonrakiler `cakisma.csv`de bekler | Çakışanların hepsini toplam dışında tutmak | Sonraki yükleme geçmiş ay toplamlarını değiştirmez; bu veride çakışma 0 | Onay bekliyor |
+| K12 | Çakışmada ilk kabul edilen kayıt korunur; sonraki silinmeden saklanır; düzeltme yalnız doğrulanınca uygulanır | Çakışanların hepsini toplam dışında tutmak | Geçmiş toplamlar kendiliğinden değişmez | Koşullu onaylandı (16.12.2026) |
 
 İade araştırması: mevcut veride her satış satırının en fazla 1 iadesi var (3.404), bunların 353'ü kısmi.
 Kısmi iade olduğu için ikinci iade mümkündür; iadelere benzersizlik kısıtı konmadı. Tek sınır:
 iadelerin toplamı satılan adedi aşarsa fazlası çakışma olarak raporlanır. Saat bilgisi olmayan iki
 kopya (aynı gün, aynı içerik) ayrı iade olarak ayırt edilemez ve tekrar sayılır.
+
+## K12 koşulları
+
+- Ambara kabul edilmiş kayıt, sonradan gelen çakışmalı kayıt yüzünden otomatik değişmez. Varsayılan budur.
+- Dosya adı ve satır sırası yalnız henüz yüklenmemiş kayıtlar arasında öncelik belirler.
+- Çakışan kayıt silinmez; orijinal kayıt, yeni kayıt, farklı alanlar, iki kaynak dosya (ve satır no), tespit zamanı ve gerekçe saklanır.
+- Kaydın gerçek düzeltme olduğu doğrulanırsa kontrollü güncelleme yapılabilir; eski değer saklanır.
+- Aynı dosyanın yeniden yüklenmesi yeni çakışma ya da tekrar kaydı üretmez.
+- Birden fazla kısmi iade geçerli olabilir.
+
+Durum: kurallar Aşama 2 tasarımına girdidir (bkz. `architecture.md`). Kalıcı çakışma yönetimi henüz yazılmadı;
+bugünkü kod yalnız aynı yükleme içindeki çakışmayı ayırır ve farklı alanları kaydetmez.
+
+## Benzersiz iade kimliği olmamasının sınırlamaları
+
+Kaynakta iadeye özel bir numara yoktur; iadeler sipariş no, satır no, zaman ve içerikten ayırt edilir.
+
+| Durum | Sistemin davranışı | Olası hata |
+|---|---|---|
+| Aynı satışın aynı anda, aynı adetle iki gerçek iadesi | Biri tekrar sayılır | İade eksik sayılır |
+| Saatsiz kayıt, aynı gün ve içerikte ikinci iade | Tekrar sayılır | İade eksik sayılır |
+| Bir iadenin tarihi ya da saati düzeltilerek yeniden gelmesi | Ayrı iade sayılır (satılan adet aşılmadıkça) | İade iki kez düşülür |
+| Aynı zamanlı iadenin adedi ya da fiyatı farklı gelmesi | Çakışma | Gerçek ikinci iade ise onay bekler |
+| İadenin satışı ne yüklemede ne ambarda | Adet sınırı denetlenemez | Fazla iade fark edilmez |
+
+Mevcut veride her satış satırının en fazla bir iadesi olduğu için bu sınırlamalar bugünkü toplamları etkilemiyor.
 
 ## K1'in otomatik değerlendirme üzerindeki belirsizliği
 

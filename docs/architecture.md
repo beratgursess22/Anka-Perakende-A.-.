@@ -65,6 +65,19 @@ Aşama 2'de ambarda kalıcı bir reddedilen/çakışan satır tablosu gerekir. Y
 işlemle tekrar ya da çakışma olup olmadığı da aynı `transform/identity.py` kurallarıyla denetlenecektir;
 bu bağlantı henüz yazılmadı.
 
+## Artımlı yükleme ve çakışma tasarımı (K12, Aşama 2 girdisi)
+
+- Ambardaki kabul edilmiş işlemler `identity` karşılaştırmasında her zaman yeni satırlardan **önce** gelir;
+  dosya adı sırası yalnız yeni satırlar arasında geçerlidir. Geçmiş kayıtlar yeniden önceliklendirilmez.
+- Fact satırı kaynak dosya, kaynak satır ve ilk kabul zamanını taşır. İade kimliğinde zaman da gerekir;
+  bu yüzden fact tablosunda (sipariş no, satır no, işlem tipi) benzersiz kısıtı **olamaz**.
+- Çakışma tablosu: orijinal kayıt, yeni kayıt, farklı alanlar, iki kaynak dosya ve satır, tespit zamanı,
+  gerekçe, durum (bekliyor / reddedildi / uygulandı). Yeni kaydın içerik özeti benzersizdir: aynı dosya
+  yeniden gelince ikinci çakışma kaydı açılmaz. Fact ile birebir aynı satır hiçbir tabloya yazılmaz.
+- Kontrollü güncelleme yalnız açık onayla (kayıt bazlı karar) yapılır; eski değerler çakışma tablosunda kalır.
+- Gerekli testler: aynı klasörü iki kez yükleme; alfabetik olarak önce gelen yeni dosyanın geçmişi
+  değiştirmemesi; ikinci kısmi iadenin eklenmesi.
+
 ## Uyarı seviyeleri
 
 | Seviye | Koşul | Satır toplama girer mi |

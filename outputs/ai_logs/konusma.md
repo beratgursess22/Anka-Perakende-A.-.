@@ -912,3 +912,78 @@ Tek seferlik bir ölçüm için dosya oluşturmaya gerek yok; kısa bir satır i
 > Araç — Bash: Update docs and regenerate all outputs
 
 > Araç — Bash: Refresh logs, stage and scan for personal data
+
+> Araç — Bash: Commit without pushing
+
+**Claude (23:26):**
+
+K10 ve K11'i koşullarınla uyguladım; Aşama 1.1 artık onaylı olarak işaretli. **90 test geçiyor**, satış sonuçları değişmedi: 66.062 satır ve 237.426.473,33 TL. Commit `124b5e2` atıldı, push etmedim (yerelde 2 commit bekliyor).
+
+## K10: tekrar ve çakışma
+- **Kimlik:** sipariş no + satır no + işlem tipi. Farklı siparişler ya da satış ile iade birbirinin tekrarı sayılamaz.
+- **Tekrar:** aynı kimlik, aynı içerik ve aynı zaman. Yazım ve tarih biçimi farkı sayılmaz.
+- **Çakışma:** aynı kimlik, farklı içerik. Satır silinmez, `data/rejected/cakisma.csv` dosyasına yazılır. Bu veride 0 satır.
+- **Çoklu iade:** her satış satırının en fazla 1 iadesi var, ama 3.404 iadenin 353'ü kısmi; yani ikinci bir iade mümkün. Benzersizlik kısıtı koymadım. Yalnız iadelerin toplamı satılan adedi aşarsa fazlası çakışma olarak raporlanır.
+- **Önceki hâlin açığı:** ilk yazdığım kural saate bakmıyordu; aynı gün yapılan iki kısmi iade tek sayılabilirdi. Düzeltildi.
+
+## K11: referanslar
+- Ürün, şube, müşteri, kur ve tatil bilgileri satışlardan önce işleniyor; ambarda zaten bulunanlar da hesaba katılıyor.
+- Eksik referanslı satır saklanıyor ve bilgi gelince yeniden işlenebiliyor.
+- TRY satışında kur aranmıyor; kur dosyası hiç olmasa da reddedilmiyor.
+
+Bunlar sentetik veriyle test edildi ([test_identity_references.py](tests/test_identity_references.py)); gerçek veride eksik referans yok.
+
+## Henüz yazılmayanlar
+Ambar olmadığı için reddedilen satırları kalıcı tutan tablo ve yeni satırı ambardaki işlemlerle karşılaştırma Aşama 2'ye kaldı; [architecture.md](docs/architecture.md) dosyasına not ettim.
+
+Orijinal değerler temiz dosyalarda `*_ham` sütunlarında duruyor.
+
+## K12: onayın gereken tek karar
+Çakışmada **ilk gelen satırı sayıyorum** (dosya adı ve satır sırasına göre), sonrakiler ayrı dosyada bekliyor. Böylece sonradan gelen bir dosya geçmiş ayların toplamını değiştirmez. Diğer seçenek, çakışan satırların hepsini toplam dışında tutmak. Sonradan gelen satır aslında bir düzeltmeyse ilk seçenek eski değeri korur.
+
+K12'yi "ilk gelen sayılır" olarak onaylayıp Aşama 2'ye (yıldız şema tasarımı) geçmemi ister misin?
+
+**Claude (23:26):**
+
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+## Prompt 7 — 16.12.2026 23:29
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+K10 ve K11 kapsamında yapılan düzeltmeleri onaylıyorum.
+K12 için ilk kabul edilen kaydın geçerli sayılması yaklaşımını aşağıdaki koşullarla onaylıyorum:
+
+* Veri ambarına daha önce kabul edilmiş kayıtlar, sonradan gelen çakışmalı kayıtlar nedeniyle otomatik olarak değiştirilmemeli.
+* Dosya adı ve satır sırası yalnızca henüz ambara yüklenmemiş kayıtlar arasında deterministik bir öncelik belirlemek için kullanılmalı.
+* Yeni bir dosyanın alfabetik sıralaması geçmişte kabul edilmiş kayıtların değişmesine neden olmamalı.
+* Çakışan kayıtlar fiziksel olarak silinmemeli.
+* Orijinal kayıt, yeni kayıt, farklılık gösteren alanlar, kaynak dosyalar, tespit zamanı ve çakışma gerekçesi saklanmalı.
+* Sonradan gelen kaydın gerçek bir düzeltme olduğu doğrulanırsa kontrollü bir güncelleme yapılabilmeli.
+* Varsayılan davranış ilk kabul edilen kaydı korumak olmalı.
+* Aynı dosyanın yeniden yüklenmesi yeni çakışma veya tekrar kayıtları oluşturmamalı.
+* Birden fazla kısmi iadenin geçerli olabileceği dikkate alınmalı.
+* Kaynakta benzersiz iade kimliği bulunmamasından kaynaklanan olası sınırlamalar decisions.md dosyasında belgelenmeli.
+
+Bu davranışları Star Schema ve artımlı ETL tasarımında dikkate al. Henüz veri ambarı bulunmadığı için kalıcı çakışma yönetimini şimdi tamamen implemente etmene gerek yok.
+Artık Aşama 1 ve Aşama 1.1'i tamamlanmış kabul ediyorum.
+[yapıştırılan metin sonu]
+
+ Commitlerde kendindne bahsetme atarken
+~~~~
+
+**Claude (23:29):**
+
+K12'yi koşullarınla belgelere işleyeceğim; ambar kodu yazmayacağım. Bundan sonraki commit'lere kendimle ilgili hiçbir satır eklemeyeceğim.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Record K12 decision, limits and design notes
+
+> Araç — Write: ~/.claude/projects/-Users-ibrahimberatgurses-Desktop-Anka-Perakende-A---/memory/commitlerde-imza-yok.md
+
+> Araç — Write: ~/.claude/projects/-Users-ibrahimberatgurses-Desktop-Anka-Perakende-A---/memory/commitlerde-imza-yok.md
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Test, refresh logs and commit without trailer

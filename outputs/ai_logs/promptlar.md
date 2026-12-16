@@ -402,3 +402,28 @@ K11 kararını aşağıdaki koşullarla onaylıyorum:
 
 .
 ~~~~
+
+## Prompt 7 — 16.12.2026 23:29
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+K10 ve K11 kapsamında yapılan düzeltmeleri onaylıyorum.
+K12 için ilk kabul edilen kaydın geçerli sayılması yaklaşımını aşağıdaki koşullarla onaylıyorum:
+
+* Veri ambarına daha önce kabul edilmiş kayıtlar, sonradan gelen çakışmalı kayıtlar nedeniyle otomatik olarak değiştirilmemeli.
+* Dosya adı ve satır sırası yalnızca henüz ambara yüklenmemiş kayıtlar arasında deterministik bir öncelik belirlemek için kullanılmalı.
+* Yeni bir dosyanın alfabetik sıralaması geçmişte kabul edilmiş kayıtların değişmesine neden olmamalı.
+* Çakışan kayıtlar fiziksel olarak silinmemeli.
+* Orijinal kayıt, yeni kayıt, farklılık gösteren alanlar, kaynak dosyalar, tespit zamanı ve çakışma gerekçesi saklanmalı.
+* Sonradan gelen kaydın gerçek bir düzeltme olduğu doğrulanırsa kontrollü bir güncelleme yapılabilmeli.
+* Varsayılan davranış ilk kabul edilen kaydı korumak olmalı.
+* Aynı dosyanın yeniden yüklenmesi yeni çakışma veya tekrar kayıtları oluşturmamalı.
+* Birden fazla kısmi iadenin geçerli olabileceği dikkate alınmalı.
+* Kaynakta benzersiz iade kimliği bulunmamasından kaynaklanan olası sınırlamalar decisions.md dosyasında belgelenmeli.
+
+Bu davranışları Star Schema ve artımlı ETL tasarımında dikkate al. Henüz veri ambarı bulunmadığı için kalıcı çakışma yönetimini şimdi tamamen implemente etmene gerek yok.
+Artık Aşama 1 ve Aşama 1.1'i tamamlanmış kabul ediyorum.
+[yapıştırılan metin sonu]
+
+ Commitlerde kendindne bahsetme atarken
+~~~~
