@@ -55,6 +55,16 @@ flowchart LR
 kullanacağı yoldur. `validation/export_cleaned.py` aynı fonksiyonların sonucunu `data/cleaned/` altına
 denetim için yazar; ETL bu dosyaları **okumaz**.
 
+## ETL sırası ve referanslar (K10, K11)
+
+1. Girdi klasöründeki tüm dosyalar keşfedilir.
+2. Ürün, şube, müşteri, kur ve tatil tabloları ambardakilerle birleştirilir (`load_dataset(known=...)`).
+3. Bekleyen reddedilmiş satırlar (`pending=...`) ve yeni satışlar birlikte sınıflandırılır.
+
+Aşama 2'de ambarda kalıcı bir reddedilen/çakışan satır tablosu gerekir. Yeni satırın ambardaki
+işlemle tekrar ya da çakışma olup olmadığı da aynı `transform/identity.py` kurallarıyla denetlenecektir;
+bu bağlantı henüz yazılmadı.
+
 ## Uyarı seviyeleri
 
 | Seviye | Koşul | Satır toplama girer mi |

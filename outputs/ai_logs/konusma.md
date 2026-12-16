@@ -798,3 +798,117 @@ Kabuk kancası komutu "analiz edilemeyecek kadar uzun" diye durdurdu. Kancayı a
 > Araç — Bash: Run tests, refresh logs and stage files
 
 > Araç — Bash: Scan staged files and count output rows
+
+> Araç — Bash: Commit cleaning phase without pushing
+
+**Claude (23:10):**
+
+Aşama 1.1 tamamlandı ve commit atıldı (`c3195ef`); push etmedim. Uzak depoda önceki commit'ler var, bekleyen yalnız bu. **82 testin tamamı geçiyor.** Star Schema, ETL, ambar, tahmin ve dashboard'a başlamadım.
+
+## 23 sorunun durumu
+| Durum | Sayı | Sorunlar |
+|---|---|---|
+| Giderildi | 17 | tekrar, tarih, şube, fiyat, `999`, müşteri no, kişi eşleme, şehir, segment, ad, e-posta, telefon, kayıt tarihi, kategori, başlık satırı, kodlama, tatil |
+| Bilinçli olarak korundu | 3 | anonim satış, kurumsal müşterinin boş doğum yılı ve cinsiyeti, boş maliyet |
+| Açık risk | 3 | tahmin dönemi tatilleri, yeni açılan şube, son ayın henüz gelmemiş iadeleri |
+
+Her sorunun gerçek veride kalan ihlali 0 ve kendi testi var. Açık risklerde "geçti", sorunun çözüldüğünü değil, verinin doğru korunduğunu gösterir. Tablo [data_quality.xlsx](docs/data_quality.xlsx) dosyasının `Kontrol_Tablosu` sayfasında; test sonuçları gerçek pytest çalıştırmasından okunuyor.
+
+## Mutabakat
+| Kaynak | Ham | Temiz | Düzeltilen | Tekrar | Birleşen | Karantina | Eksik hücre | Açıklanamayan |
+|---|---|---|---|---|---|---|---|---|
+| Satışlar | 67.030 | 66.062 | 36.526 | 958 | 0 | 10 | 0 | 0 |
+| Müşteriler | 2.049 | 2.049 | 2.027 | 0 | 51 | 0 | 605 | 0 |
+| Ürünler | 77 | 77 | 19 | 0 | 0 | 0 | 4 | 0 |
+| Şubeler | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Tatiller | 39 | 38 | 0 | 0 | 1 | 0 | 0 | 0 |
+| Kurlar | 30 | 30 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- **Satış denetimi:** 66.062 kabul edilen satır ve 237.426.473,33 TL aynen tutuyor; fark yok.
+- **Müşterilerde "düzeltilen" sayısının yüksekliği:** telefonların 10 haneye çevrilmesi de sayılıyor.
+- **Birleşen 51 kayıt:** silinmedi, temiz dosyada duruyor; eşleme ayrı tabloda.
+
+## Oluşturulan dosyalar
+- **Denetim çıktıları (git dışı):** `data/cleaned/` altında istediğin 7 CSV; `data/rejected/` altında `karantina.csv` (10), `tekrar.csv` (958), `reddedilen.csv` (boş).
+- **Kod:** [cleaning.py](src/transform/cleaning.py), [export_cleaned.py](src/validation/export_cleaned.py), [control.py](src/validation/control.py), `config/referans.json`.
+- **Belgeler ve testler:** [temizleme_mutabakat.md](docs/temizleme_mutabakat.md), `tests/test_cleaning.py`; konuşma kayıtları güncellendi (bu cevap hariç).
+
+CSV'leri yeniden üretmek için:
+
+```bash
+.venv/bin/python -m src.validation.export_cleaned --girdi data/raw
+```
+
+## Onayını bekleyen kurallar
+Bunları ben seçtim ve uyguladım; [decisions.md](docs/decisions.md) dosyasında "Bekliyor" olarak duruyor:
+
+| No | Kural |
+|---|---|
+| K8 | Şehirler 81 il listesine eşlenir; tanınmayan değer tahmin edilmez |
+| K9 | Tamamı büyük harfli 26 ad, Türkçe İ/I kuralıyla baş harfi büyük yapılır |
+| K10 | Aynı satırın farklı yazımla gelen kopyası da tekrar sayılır (bu veride ek satır yok) |
+| K11 | Tanımsız ürün veya kuru bulunmayan döviz satırı reddedilir (bu veride 0 satır) |
+
+K8–K11'i onaylayıp Aşama 2'ye, yani yıldız şema tasarımına geçmemi istiyor musun?
+
+## Prompt 6 — 16.12.2026 23:22
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 1.1 sonuçlarını onaylıyorum. Veri keşfi, veri kalitesi analizi ve veri temizleme aşamalarını tamamlanmış kabul ediyorum.
+K8 ve K9 kararlarını onaylıyorum. Orijinal değerlerin korunmasına devam et.
+K10 kararını aşağıdaki koşullarla onaylıyorum:
+
+* Normalizasyon sonrasında aynı işleme ait olduğu doğrulanan kayıtlar tekrar olarak değerlendirilsin.
+* Farklı siparişlerin aynı ürün, fiyat, tarih veya müşteri bilgilerine sahip olması tekrar kabul edilmeleri için yeterli olmasın.
+* Sipariş numarası, satır numarası, işlem tipi ve gerekli diğer işlem özellikleri dikkate alınsın.
+* Satış ve iade kayıtları birbirinin tekrarı olarak değerlendirilmesin.
+* Aynı satış satırına ait birden fazla geçerli iade olasılığını araştır. Kanıt olmadan benzersizlik kısıtı belirleme.
+* Aynı işlem kimliğine sahip ancak içerikleri farklı kayıtları sessizce silme; çakışma olarak raporla.
+
+K11 kararını aşağıdaki koşullarla onaylıyorum:
+
+* ETL önce bütün yeni kaynak dosyalarını keşfetmeli.
+* Yeni ürünler, müşteriler, şubeler, döviz kurları ve tatil bilgileri satış doğrulamasından önce işlenmeli.
+* Mevcut veri ambarındaki referans kayıtları da dikkate alınmalı.
+* Eksik referans nedeniyle reddedilen kayıtlar fiziksel olarak silinmemeli.
+* Eksik referans bilgisi sonradan geldiğinde ilgili kayıtlar yeniden işlenebilmeli.
+* TRY satışlarında döviz kuru eksikliği nedeniyle gereksiz ret oluşturulmamalı
+[yapıştırılan metin sonu]
+
+.
+~~~~
+
+**Claude (23:23):**
+
+Onayladığın koşulları koda işliyorum. Koşullardan biri mevcut kuralda gerçek bir açık gösteriyor: tekrar kontrolü saate değil güne bakıyor, yani aynı gün yapılan iki ayrı kısmi iade tek kayıt sayılabilirdi. Önce veride çoklu iade durumunu ölçüyorum.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Write: /private/tmp/claude-501/s/889483917711/scratchpad/returns.py
+
+**Claude (23:23):**
+
+Tek seferlik bir ölçüm için dosya oluşturmaya gerek yok; kısa bir satır içi sorguyla bakıyorum.
+
+> Araç — Bash: Measure multiple returns per sale line
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Read dataset and classification code
+
+> Araç — Bash: Read audit, price code and source notes
+
+> Araç — Bash: Read incremental load rules and helpers
+
+> Araç — Bash: Implement K10 and K11 and run tests
+
+**Claude (23:25):**
+
+89 test geçti. Gerçek veride sonuçların değişmediğini doğrulayıp raporları yeniden üretiyorum ve belgeleri güncelliyorum.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Update docs and regenerate all outputs
+
+> Araç — Bash: Refresh logs, stage and scan for personal data

@@ -374,3 +374,31 @@ Bu aşamada Star Schema, nihai ETL, DuckDB veri ambarı, tahmin modeli ve dashbo
 Veri temizleme ve doğrulama tamamlandıktan sonra onayımı bekle.
 [yapıştırılan metin sonu]
 ~~~~
+
+## Prompt 6 — 16.12.2026 23:22
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 1.1 sonuçlarını onaylıyorum. Veri keşfi, veri kalitesi analizi ve veri temizleme aşamalarını tamamlanmış kabul ediyorum.
+K8 ve K9 kararlarını onaylıyorum. Orijinal değerlerin korunmasına devam et.
+K10 kararını aşağıdaki koşullarla onaylıyorum:
+
+* Normalizasyon sonrasında aynı işleme ait olduğu doğrulanan kayıtlar tekrar olarak değerlendirilsin.
+* Farklı siparişlerin aynı ürün, fiyat, tarih veya müşteri bilgilerine sahip olması tekrar kabul edilmeleri için yeterli olmasın.
+* Sipariş numarası, satır numarası, işlem tipi ve gerekli diğer işlem özellikleri dikkate alınsın.
+* Satış ve iade kayıtları birbirinin tekrarı olarak değerlendirilmesin.
+* Aynı satış satırına ait birden fazla geçerli iade olasılığını araştır. Kanıt olmadan benzersizlik kısıtı belirleme.
+* Aynı işlem kimliğine sahip ancak içerikleri farklı kayıtları sessizce silme; çakışma olarak raporla.
+
+K11 kararını aşağıdaki koşullarla onaylıyorum:
+
+* ETL önce bütün yeni kaynak dosyalarını keşfetmeli.
+* Yeni ürünler, müşteriler, şubeler, döviz kurları ve tatil bilgileri satış doğrulamasından önce işlenmeli.
+* Mevcut veri ambarındaki referans kayıtları da dikkate alınmalı.
+* Eksik referans nedeniyle reddedilen kayıtlar fiziksel olarak silinmemeli.
+* Eksik referans bilgisi sonradan geldiğinde ilgili kayıtlar yeniden işlenebilmeli.
+* TRY satışlarında döviz kuru eksikliği nedeniyle gereksiz ret oluşturulmamalı
+[yapıştırılan metin sonu]
+
+.
+~~~~

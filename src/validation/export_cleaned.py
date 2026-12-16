@@ -32,7 +32,7 @@ def clean_all(input_dir: Path, rules_path: Path | None = None) -> Cleaned:
     mapping = build_customer_map(data.customers.drop_duplicates("_no", keep="last"))
     mapping = mapping.sort_values("musteri_no").reset_index(drop=True)
     rates = cleaning.clean_rates(data.rates)
-    sales, no_rate = cleaning.clean_sales(data.sales, rates, mapping)
+    sales = cleaning.clean_sales(data.sales, rates, mapping)
     start = f"{data.sales['_gun'].min():%Y-%m-%d}"
 
     def rows(mask: pd.Series) -> pd.DataFrame:
@@ -42,10 +42,6 @@ def clean_all(input_dir: Path, rules_path: Path | None = None) -> Cleaned:
         out["gerekce"] = held["_gerekce"]
         return out
 
-    rejected = rows(data.sales["_durum"] == "reddedildi")
-    if len(no_rate):
-        rejected = pd.concat([rejected, rows(data.sales.index.isin(no_rate.index)).assign(
-            gerekce="Kur bulunamadı veya para birimi desteklenmiyor")])
     return Cleaned(
         tables={
             "satislar_cleaned": sales,
@@ -59,7 +55,8 @@ def clean_all(input_dir: Path, rules_path: Path | None = None) -> Cleaned:
         excluded={
             "karantina": quarantine_records(data.sales),
             "tekrar": rows(data.sales["_durum"] == "tekrar"),
-            "reddedilen": rejected,
+            "cakisma": rows(data.sales["_durum"] == "cakisma"),
+            "reddedilen": rows(data.sales["_durum"] == "reddedildi"),
         },
         data=data,
     )
@@ -86,35 +83,36 @@ def _fixed(frame: pd.DataFrame) -> int:
 
 
 def reconciliation(result: Cleaned) -> pd.DataFrame:
-    """Kaynak başına: ham = temiz + tekrar + reddedilen + karantina + gün içinde birleşen
+    """Kaynak başına: ham = temiz + tekrar + çakışma + reddedilen + karantina + gün içinde birleşen
     + açıklanamayan. Açıklanamayan sıfır olmalıdır."""
     t, x, d = result.tables, result.excluded, result.data
     mapping = t["musteri_esleme"]
     merged_people = int((mapping["eslesme_durumu"] == MERGED).sum()
                         - mapping.loc[mapping["eslesme_durumu"] == MERGED, "kisi_no"].nunique())
     holidays = len(d.holidays) - len(t["resmi_tatiller_cleaned"])
-    # (kaynak, ham, temiz, düzeltilen, tekrar, birleşen, düşen birleşme, reddedilen, karantina, eksik)
+    # (kaynak, ham, temiz, düzeltilen, tekrar, birleşen, düşen birleşme, çakışma, reddedilen,
+    #  karantina, eksik)
     rows = [
         ("satislar", len(d.sales), len(t["satislar_cleaned"]), _fixed(t["satislar_cleaned"]),
-         len(x["tekrar"]), 0, 0, len(x["reddedilen"]), len(x["karantina"]), _empty_cells(d.sales)),
+         len(x["tekrar"]), 0, 0, len(x["cakisma"]), len(x["reddedilen"]), len(x["karantina"]), _empty_cells(d.sales)),
         ("musteriler", len(d.customers), len(t["musteriler_cleaned"]),
          _fixed(t["musteriler_cleaned"]),
-         len(d.customers) - len(t["musteriler_cleaned"]), merged_people, 0, 0, 0,
+         len(d.customers) - len(t["musteriler_cleaned"]), merged_people, 0, 0, 0, 0,
          _empty_cells(d.customers)),
         ("urunler", len(d.products), len(t["urunler_cleaned"]), _fixed(t["urunler_cleaned"]),
-         len(d.products) - len(t["urunler_cleaned"]), 0, 0, 0, 0, _empty_cells(d.products)),
+         len(d.products) - len(t["urunler_cleaned"]), 0, 0, 0, 0, 0, _empty_cells(d.products)),
         ("subeler", len(d.branches), len(t["subeler_cleaned"]), _fixed(t["subeler_cleaned"]),
-         len(d.branches) - len(t["subeler_cleaned"]), 0, 0, 0, 0, _empty_cells(d.branches)),
+         len(d.branches) - len(t["subeler_cleaned"]), 0, 0, 0, 0, 0, _empty_cells(d.branches)),
         ("resmi_tatiller", len(d.holidays), len(t["resmi_tatiller_cleaned"]), 0,
-         0, holidays, holidays, 0, 0, _empty_cells(d.holidays)),
+         0, holidays, holidays, 0, 0, 0, _empty_cells(d.holidays)),
         ("doviz_kurlari", len(d.rates), len(t["doviz_kurlari_cleaned"]), 0,
-         len(d.rates) - len(t["doviz_kurlari_cleaned"]), 0, 0, 0, 0, _empty_cells(d.rates)),
+         len(d.rates) - len(t["doviz_kurlari_cleaned"]), 0, 0, 0, 0, 0, _empty_cells(d.rates)),
     ]
     out = pd.DataFrame(rows, columns=[
         "kaynak", "ham", "temiz", "duzeltilen", "tekrar", "birlesen", "_dusen_birlesme",
-        "reddedilen", "karantina", "eksik_deger"])
+        "cakisma", "reddedilen", "karantina", "eksik_deger"])
     out["aciklanamayan"] = out["ham"] - out[
-        ["temiz", "tekrar", "_dusen_birlesme", "reddedilen", "karantina"]].sum(axis=1)
+        ["temiz", "tekrar", "_dusen_birlesme", "cakisma", "reddedilen", "karantina"]].sum(axis=1)
     return out.drop(columns="_dusen_birlesme")
 
 
@@ -137,7 +135,8 @@ def report(result: Cleaned) -> str:
         "- **birlesen:** musterilerde aynı kişiye bağlanan fazla kayıt (kayıtlar temiz dosyada durur); "
         "tatillerde aynı günde tek satıra inen fazla satır.\n"
         "- **eksik_deger:** ham veride boş hücre sayısı; hiçbiri doldurulmaz.\n"
-        "- **aciklanamayan:** ham − temiz − tekrar − reddedilen − karantina − gün içinde birleşen.",
+        "- **cakisma:** aynı işlem kimliği, farklı içerik; silinmez, `data/rejected/cakisma.csv`.\n"
+        "- **aciklanamayan:** ham − temiz − tekrar − çakışma − reddedilen − karantina − gün içinde birleşen.",
         "## Satış denetimi",
         f"- Kabul edilen satır: **{len(sales)}**\n- Net satış (DECIMAL): **{net_total(result):,.2f} TL**\n"
         f"- Saati kaynakta olmayan satır: {int((sales['saat'] == '').sum())}",

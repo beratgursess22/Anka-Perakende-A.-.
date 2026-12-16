@@ -4,12 +4,12 @@
 
 ## Satır mutabakatı
 
-Okunan 67030 = tekrar 958 + reddedildi 0 + karantina 10 + kabul 66062
+Okunan 67030 = tekrar 958 + çakışma 0 + reddedildi 0 + karantina 10 + kabul 66062
 
-| kaynak_dosya | islem_tipi | okunan | tekrar | reddedildi | karantina | kabul |
-|---|---|---|---|---|---|---|
-| satislar.csv | IADE | 3447 | 43 | 0 | 0 | 3404 |
-| satislar.csv | SATIS | 63583 | 915 | 0 | 10 | 62658 |
+| kaynak_dosya | islem_tipi | okunan | tekrar | cakisma | reddedildi | karantina | kabul |
+|---|---|---|---|---|---|---|---|
+| satislar.csv | IADE | 3447 | 43 | 0 | 0 | 0 | 3404 |
+| satislar.csv | SATIS | 63583 | 915 | 0 | 0 | 10 | 62658 |
 
 ## Uyarı seviyeleri (kabul edilen satırlar)
 

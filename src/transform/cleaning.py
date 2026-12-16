@@ -74,6 +74,12 @@ def clean_customers(customers: pd.DataFrame, reference: dict) -> pd.DataFrame:
         "dogum_yili": c["dogum_yili"].astype("Int64"),
         "cinsiyet": c["cinsiyet"],
         "taninmayan": unrecognised,
+        "ad_soyad_ham": c["ad_soyad"],
+        "segment_ham": c["segment"],
+        "sehir_ham": c["adres.sehir"],
+        "eposta_ham": c["iletisim.eposta"],
+        "telefon_ham": phone_raw,
+        "kayit_tarihi_ham": c["kayit_tarihi"],
     })
     out["duzeltmeler"] = _fixes({
         "ad_soyad": out["ad_soyad"] != c["ad_soyad"],
@@ -92,6 +98,7 @@ def clean_products(products: pd.DataFrame, reference: dict) -> pd.DataFrame:
     category = p["kategori"].map(lambda v: canonical(v, reference["kategoriler"]))
     out = p.copy()
     out["kategori"] = category.fillna(p["kategori"])
+    out["kategori_ham"] = p["kategori"]
     out["lansman_tarihi"] = pd.to_datetime(out["lansman_tarihi"]).dt.strftime("%Y-%m-%d")
     out["taninmayan"] = _fixes({"kategori": category.isna()}, p.index)
     out["duzeltmeler"] = _fixes({"kategori": out["kategori"] != p["kategori"]}, p.index)
@@ -129,11 +136,11 @@ def clean_rates(rates: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
-                customer_map: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(kabul edilen temiz satırlar, kuru bulunamayan satırlar).
+                customer_map: pd.DataFrame) -> pd.DataFrame:
+    """Kabul edilen temiz satırlar; ham değerler ``*_ham`` sütunlarında korunur.
 
-    ``sales``: ``load_dataset`` çıktısı. Tekrar, karantina ve reddedilen satırlar
-    ``_durum`` ile zaten ayrılmıştır ve burada yer almaz. Tutarlar DECIMAL hesaplanır.
+    ``sales``: ``load_dataset`` çıktısı. Tekrar, çakışma, karantina ve reddedilen (kuru
+    olmayan dahil) satırlar ``_durum`` ile ayrılmıştır. Tutarlar DECIMAL hesaplanır.
     """
     s = sales[sales["_durum"] == "kabul"]
     month = s["_zaman"].dt.strftime("%Y-%m")
@@ -141,9 +148,6 @@ def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
     rate = pd.Series("1", index=s.index, dtype=object)
     usd = s["para_birimi"] == "USD"
     rate[usd] = month[usd].map(by_month)
-    rate[~s["para_birimi"].isin(["TRY", "USD"])] = None
-    missing_rate = rate.isna()
-    s, rate = s[~missing_rate], rate[~missing_rate]
 
     numbers = pd.to_numeric(s["musteri_id"], errors="coerce").astype("Int64")
     person = dict(zip(customer_map["musteri_no"], customer_map["kisi_no"]))
@@ -160,11 +164,14 @@ def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
         "satir_no": s["satir_no"].astype(int),
         "islem_tipi": s["islem_tipi"],
         "tarih": s["_zaman"].dt.strftime("%Y-%m-%d"),
+        "tarih_ham": s["tarih"],
         "saat": clock,  # Türkçe ay adlı satırlarda saat kaynakta yok; uydurulmaz.
         "sube_kodu": s["_sube"],
+        "sube_kodu_ham": s["sube_kodu"],
         "musteri_no": numbers,
         "anonim": s["musteri_id"] == "ANONIM",
         "kisi_no": numbers.map(person).astype("Int64"),
+        "crm_kaydi_yok": numbers.notna() & ~numbers.isin(customer_map["musteri_no"]),
         "urun_kodu": s["urun_kodu"],
         "adet": s["_adet"].astype(int),
         "birim_fiyat_ham": s["birim_fiyat"],
@@ -186,4 +193,4 @@ def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
         "sube_kodu": s["sube_kodu"] != s["_sube"],
         "birim_fiyat": s["_fiyat_durumu"] == "duzeltildi",
     }, s.index)
-    return out.reset_index(drop=True), sales.loc[missing_rate[missing_rate].index]
+    return out.reset_index(drop=True)

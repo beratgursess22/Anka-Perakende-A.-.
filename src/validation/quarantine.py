@@ -1,4 +1,4 @@
-"""Satır durumlarını belirler: tekrar, reddedildi, karantina, kabul (karar K1).
+"""Satır durumlarını belirler: tekrar, çakışma, reddedildi, karantina, kabul (K1, K10, K11).
 
 Durumdan ayrı olarak her satır bir uyarı seviyesi alır:
 
@@ -23,6 +23,7 @@ from src.transform.price_correction import UNVERIFIED
 
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "config" / "kalite_kurallari.json"
 ACCEPTED, DUPLICATE, REJECTED, QUARANTINED = "kabul", "tekrar", "reddedildi", "karantina"
+CONFLICT = "cakisma"
 LINKED_RULE = "BAGLI-SATIS"
 NORMAL, WARNING, CRITICAL = "normal", "inceleme", "kritik"
 _ACTIONS = {QUARANTINED, ACCEPTED}
@@ -51,14 +52,18 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -
     def mark(mask, status: str, rule: str, reason: str) -> None:
         out.loc[mask, ["durum", "kural_id", "gerekce"]] = [status, rule, reason]
 
-    unreadable = sales[["_zaman", "_sube", "_adet", "_fiyat"]].isna().any(axis=1)
-    mark(unreadable, REJECTED, "OKUMA", "Tarih, şube, adet veya fiyat çözülemedi")
+    unreadable = sales[["_zaman", "_adet", "_fiyat"]].isna().any(axis=1)
+    mark(unreadable, REJECTED, "OKUMA", "Tarih, adet veya fiyat çözülemedi")
 
     levels, notes = severity(sales, customer_types, rules)
     quantity, critical = rules["karantina"], rules["kritik"]
-    if "_urun_tanimli" in sales:
-        mark(~unreadable & ~sales["_urun_tanimli"], REJECTED, "REFERANS", "Tanımsız ürün kodu")
-        unreadable = unreadable | ~sales["_urun_tanimli"]
+    # Eksik referans: satır silinmez, referans gelince yeniden işlenir.
+    unknown = {"_sube_tanimli": "Tanımsız şube", "_urun_tanimli": "Tanımsız ürün kodu",
+               "_kur_var": "Kur bulunamadı veya para birimi desteklenmiyor"}
+    for column, reason in unknown.items():
+        if column in sales:
+            mark(~unreadable & ~sales[column], REJECTED, "REFERANS", reason)
+            unreadable = unreadable | ~sales[column]
     if critical["eylem"] == QUARANTINED:
         mark(~unreadable & (levels == CRITICAL) & ~sales["_adet"].isin(quantity["degerler"]),
              QUARANTINED, critical["kural_id"], critical["aciklama"])
@@ -77,7 +82,11 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -
     mark((out["durum"] == ACCEPTED) & (sales["islem_tipi"] == "IADE") & line.isin(held),
          QUARANTINED, LINKED_RULE, "Bağlı satış satırı karantinada")
 
-    mark(sales["_tekrar"], DUPLICATE, "TEKRAR", "Birebir tekrar eden kaynak satır")
+    if "_cakisma" in sales:
+        conflict = (sales["_cakisma"] != "") & (out["durum"] != REJECTED)
+        out.loc[conflict, ["durum", "kural_id"]] = [CONFLICT, "CAKISMA"]
+        out.loc[conflict, "gerekce"] = sales.loc[conflict, "_cakisma"]
+    mark(sales["_tekrar"], DUPLICATE, "TEKRAR", "Aynı işlemin tekrar eden kaynak satırı")
 
     counted = out["durum"].isin([ACCEPTED, QUARANTINED])
     out.loc[counted, "seviye"] = levels[counted]

@@ -22,14 +22,20 @@ Karar raporu için: yapay zekânın önerisi, alternatifler ve **grubun** nihai 
 
 **Açık risk (K6):** değerlendirmede `9999` gibi bir satır gelirse, biri karar verene kadar toplama dahildir.
 
-## Aşama 1.1 temizleme kuralları (Claude uyguladı, grup onayı bekliyor)
+## Aşama 1.1 temizleme kuralları
 
 | No | Kural | Alternatif | Gerekçe | Karar |
 |---|---|---|---|---|
-| K8 | Şehirler 81 il listesine eşlenir (`config/referans.json`) | En sık yazımı seçmek | Yeni veride de tutarlı; tanınmayan değer tahmin edilmez | Bekliyor |
-| K9 | Tamamı büyük harfli 26 ad Türkçe İ/I kuralıyla baş harfi büyük yapılır | Olduğu gibi bırakmak | Birleşen kişilerin adları iki kayıtta aynı çıkıyor | Bekliyor |
-| K10 | Aynı satırın farklı yazımlı kopyası da tekrar sayılır | Yalnız birebir kopya | Yeni dosyada çift sayımı önler; bu veride ek satır yok | Bekliyor |
-| K11 | Tanımsız ürün, desteklenmeyen para birimi veya kuru olmayan USD satırı reddedilir | İşaretleyip kabul etmek | Tutar ve referans güvenilir olmaz; bu veride 0 satır | Bekliyor |
+| K8 | Şehirler 81 il listesine eşlenir; ham değer `sehir_ham` sütununda kalır | En sık yazımı seçmek | Yeni veride de tutarlı; tanınmayan değer tahmin edilmez | Onaylandı (16.12.2026) |
+| K9 | Tamamı büyük harfli adlar Türkçe İ/I kuralıyla düzeltilir; ham ad korunur | Olduğu gibi bırakmak | Birleşen kişilerin adları aynı çıkıyor | Onaylandı (16.12.2026) |
+| K10 | Kimlik: sipariş no + satır no + işlem tipi. İçerik ve zaman aynıysa tekrar; farklıysa çakışma; farklı zamanlı iadeler ayrı iade | Gün + içerik eşitliği (Claude'un ilk hâli) | İlk hâli saate bakmıyordu: aynı gün iki kısmi iade tek sayılabilirdi | Koşullu onaylandı; koşullar uygulandı |
+| K11 | Referanslar satıştan önce işlenir; eksik referanslı satır reddedilir, saklanır, sonra yeniden işlenir; TRY için kur aranmaz | Yalnız yeni dosyalardaki referanslara bakmak | Artımlı yüklemede referans ambarda ya da sonraki dosyada olabilir | Koşullu onaylandı; koşullar uygulandı |
+| K12 | Çakışmada ilk gelen satır (dosya adı, satır sırası) sayılır, sonrakiler `cakisma.csv`de bekler | Çakışanların hepsini toplam dışında tutmak | Sonraki yükleme geçmiş ay toplamlarını değiştirmez; bu veride çakışma 0 | Onay bekliyor |
+
+İade araştırması: mevcut veride her satış satırının en fazla 1 iadesi var (3.404), bunların 353'ü kısmi.
+Kısmi iade olduğu için ikinci iade mümkündür; iadelere benzersizlik kısıtı konmadı. Tek sınır:
+iadelerin toplamı satılan adedi aşarsa fazlası çakışma olarak raporlanır. Saat bilgisi olmayan iki
+kopya (aynı gün, aynı içerik) ayrı iade olarak ayırt edilemez ve tekrar sayılır.
 
 ## K1'in otomatik değerlendirme üzerindeki belirsizliği
 

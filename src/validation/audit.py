@@ -9,10 +9,10 @@ from pathlib import Path
 import pandas as pd
 
 from src.validation.dataset import Dataset, load_dataset
-from src.validation.quarantine import (ACCEPTED, CRITICAL, DUPLICATE, NORMAL, QUARANTINED,
-                                       REJECTED, WARNING)
+from src.validation.quarantine import (ACCEPTED, CONFLICT, CRITICAL, DUPLICATE, NORMAL,
+                                       QUARANTINED, REJECTED, WARNING)
 
-STATUSES = [DUPLICATE, REJECTED, QUARANTINED, ACCEPTED]
+STATUSES = [DUPLICATE, CONFLICT, REJECTED, QUARANTINED, ACCEPTED]
 
 
 def raw_columns(sales: pd.DataFrame) -> list[str]:
@@ -20,7 +20,7 @@ def raw_columns(sales: pd.DataFrame) -> list[str]:
 
 
 def reconciliation(sales: pd.DataFrame) -> pd.DataFrame:
-    """Dosya ve işlem tipine göre: okunan = tekrar + reddedildi + karantina + kabul."""
+    """Dosya ve işlem tipine göre: okunan = tekrar + çakışma + reddedildi + karantina + kabul."""
     table = pd.crosstab([sales["_kaynak_dosya"], sales["islem_tipi"]], sales["_durum"])
     table = table.reindex(columns=STATUSES, fill_value=0)
     table.insert(0, "okunan", sales.groupby(["_kaynak_dosya", "islem_tipi"]).size())
@@ -123,7 +123,8 @@ def report(data: Dataset) -> str:
         "# Karantina ve satır mutabakatı",
         "`python -m src.validation.audit` ile üretilir. Kurallar: `config/kalite_kurallari.json`.",
         "## Satır mutabakatı",
-        f"Okunan {len(s)} = tekrar {totals.get(DUPLICATE, 0)} + reddedildi {totals.get(REJECTED, 0)}"
+        f"Okunan {len(s)} = tekrar {totals.get(DUPLICATE, 0)} + çakışma {totals.get(CONFLICT, 0)} + "
+        f"reddedildi {totals.get(REJECTED, 0)}"
         f" + karantina {totals.get(QUARANTINED, 0)} + kabul {totals.get(ACCEPTED, 0)}",
         _table(recon),
         "## Uyarı seviyeleri (kabul edilen satırlar)",

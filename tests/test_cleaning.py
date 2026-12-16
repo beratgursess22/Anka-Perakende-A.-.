@@ -164,6 +164,17 @@ def test_dq23(result):
 
 
 @real
+def test_original_values_are_kept_next_to_cleaned_ones(result):
+    crm = result.tables["musteriler_cleaned"]
+    assert (crm["sehir_ham"] != crm["sehir"]).sum() == 686
+    assert (crm["segment_ham"] != crm["segment"]).sum() == 347
+    assert (crm["ad_soyad_ham"] != crm["ad_soyad"]).sum() == 26
+    products = result.tables["urunler_cleaned"]
+    assert (products["kategori_ham"] != products["kategori"]).sum() == 19
+    assert {"tarih_ham", "sube_kodu_ham", "birim_fiyat_ham"} <= set(result.tables["satislar_cleaned"])
+
+
+@real
 def test_reconciliation_has_no_unexplained_rows(result):
     frame = reconciliation(result).set_index("kaynak")
     assert (frame["aciklanamayan"] == 0).all()
@@ -196,23 +207,6 @@ def test_unknown_values_are_not_guessed():
     assert cleaning.canonical("Izmir", REFERENCE["sehirler"]) == "İzmir"
     assert cleaning.canonical("Atlantis", REFERENCE["sehirler"]) is None
     assert cleaning.canonical("Ev ve Yaşam", REFERENCE["kategoriler"]) == "Ev & Yaşam"
-
-
-def test_foreign_currency_is_converted_and_missing_rate_is_rejected():
-    base = {"siparis_no": "A", "satir_no": "1", "islem_tipi": "SATIS", "para_birimi": "USD",
-            "musteri_id": "ANONIM", "urun_kodu": "P0001", "indirim_orani": "0.10",
-            "odeme_tipi": "Nakit", "birim_fiyat": "10.00", "sube_kodu": "SB01",
-            "tarih": "2025-06-01 10:00:00", "_durum": "kabul", "_sube": "SB01", "_adet": 2,
-            "_fiyat_duzeltilmis": 10.0, "_bicim": "iso_saatli", "_fiyat_durumu": "gecerli",
-            "_seviye": "normal", "_inceleme_notu": "", "_duzeltme_gerekcesi": "",
-            "_kaynak_dosya": "x.csv", "_kaynak_satir": 2}
-    sales = pd.DataFrame([{**base, "_zaman": pd.Timestamp("2025-06-01")},
-                          {**base, "siparis_no": "B", "_zaman": pd.Timestamp("2025-07-01")}])
-    rates = pd.DataFrame({"donem": ["2025-06"], "usd_try_ortalama": ["39.2136"]})
-    mapping = pd.DataFrame({"musteri_no": [], "kisi_no": []})
-    kept, rejected = cleaning.clean_sales(sales, rates, mapping)
-    assert str(kept.loc[0, "net_tutar_tl"]) == "705.8448"
-    assert rejected["siparis_no"].tolist() == ["B"]
 
 
 def test_same_day_holidays_from_updated_files_are_not_duplicated():
