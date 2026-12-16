@@ -427,3 +427,9 @@ Artık Aşama 1 ve Aşama 1.1'i tamamlanmış kabul ediyorum.
 
  Commitlerde kendindne bahsetme atarken
 ~~~~
+
+## Prompt 8 — 16.12.2026 23:30
+
+~~~~text
+İmzayı kaldır
+~~~~
