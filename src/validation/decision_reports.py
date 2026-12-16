@@ -88,7 +88,7 @@ def k1_report(data: Dataset) -> str:
     gap = int(s["_adet"].between(16, SUSPECT_QUANTITY - 1).sum())
     out = [
         "# K1 — `adet = 999` incelemesi",
-        "Durum: **karar bekliyor**. Bu dosya `python -m src.validation.decision_reports` ile üretilir.",
+        "Durum: **karar B (karantina) olarak onaylandı**. Bu dosya `python -m src.validation.decision_reports` ile üretilir.",
         "Tabanda birebir tekrarlar atılmış ve onaylanan K2 fiyat düzeltmesi uygulanmıştır. "
         f"`adet = 99` olan satır sayısı: {int((s['_adet'] == 99).sum())}.",
         "## 1. Kayıtlar",
@@ -142,8 +142,10 @@ def k1_report(data: Dataset) -> str:
         "| 5 (tatil farkı) | Evet: 2024 satırları tatil olmayan günlerde |\n"
         "| 6 (tekil müşteri) | Hayır: ilgili müşterilerin başka satışları var |",
         "Tahmin modelinde bu satırlar tek aylık sıçrama olarak görünür.",
-        "## 7. Karar (grup doldurur)",
-        "- [ ] A — koru\n- [ ] B — karantina\n\nGerekçemiz:",
+        "## 7. Karar",
+        "- [ ] A — koru\n- [x] B — karantina\n\nGrubun gerekçesi: 16–998 aralığında hiçbir satış kaydı "
+        "bulunmaması ve müşteri tiplerine göre normal satış miktarlarının çok daha düşük olması.\n\n"
+        "Uygulama ve mutabakat: [karantina_mutabakat.md](karantina_mutabakat.md).",
     ]
     return "\n\n".join(out) + "\n"
 

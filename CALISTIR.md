@@ -24,6 +24,15 @@ K1–K3 karar raporları (maskesiz müşteri eşleme tablosu `data/exports/` alt
 python -m src.validation.decision_reports --girdi data/raw
 ```
 
+Karantina ve satır mutabakatı (kayıtlar `data/rejected/`, aylık denetim `data/exports/` altına):
+
+```bash
+python -m src.validation.audit --girdi data/raw
+```
+
+Karantina kararını değiştirmek için `config/kalite_kurallari.json` düzenlenir. Teslim zip'inde
+`config/` klasörü bulunmalıdır.
+
 Testler:
 
 ```bash

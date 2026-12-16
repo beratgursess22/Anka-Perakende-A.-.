@@ -1,6 +1,6 @@
 # K1 — `adet = 999` incelemesi
 
-Durum: **karar bekliyor**. Bu dosya `python -m src.validation.decision_reports` ile üretilir.
+Durum: **karar B (karantina) olarak onaylandı**. Bu dosya `python -m src.validation.decision_reports` ile üretilir.
 
 Tabanda birebir tekrarlar atılmış ve onaylanan K2 fiyat düzeltmesi uygulanmıştır. `adet = 99` olan satır sayısı: 0.
 
@@ -146,9 +146,11 @@ Tabanda birebir tekrarlar atılmış ve onaylanan K2 fiyat düzeltmesi uygulanm�
 
 Tahmin modelinde bu satırlar tek aylık sıçrama olarak görünür.
 
-## 7. Karar (grup doldurur)
+## 7. Karar
 
 - [ ] A — koru
-- [ ] B — karantina
+- [x] B — karantina
 
-Gerekçemiz:
+Grubun gerekçesi: 16–998 aralığında hiçbir satış kaydı bulunmaması ve müşteri tiplerine göre normal satış miktarlarının çok daha düşük olması.
+
+Uygulama ve mutabakat: [karantina_mutabakat.md](karantina_mutabakat.md).

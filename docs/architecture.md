@@ -44,9 +44,22 @@ flowchart LR
 | Doğrulama ve "sessiz kayıp yok" | Her koşuda: okunan = yüklenen + zaten var + tekrar + reddedilen |
 | Referans bütünlüğü | Boyutlar fact'ten önce yüklenir; bilinmeyen kod reddedilir |
 | Kişi eşleme | İletişim eşitliği aday üretir, çelişki yoksa birleşir ([kural](k3_musteri_eslestirme.md)); verilmiş kişi anahtarı değişmez |
+| Karantina (K1) | Kural `config/kalite_kurallari.json`; hesaplamalar yalnız `quarantine.accepted` satırlarını kullanır ([mutabakat](karantina_mutabakat.md)) |
 | Fiyat düzeltme | Ham ve düzeltilmiş fiyat ayrı sütun, gerekçe kayıtlı ([kural](k2_fiyat_duzeltme.md)) |
 | Hata günlüğü | `outputs/logs/` ve ambarda yükleme günlüğü |
 | `fact_tahmin` koruması | ETL bu tabloya hiç SQL göndermez; testle doğrulanacak |
+
+## Karantina ve denetim tabloları (ETL aşamasında ambara yazılacak)
+
+| Tablo | İçerik |
+|---|---|
+| `karantina` | 12 orijinal sütun, `kayit_kimligi`, `kaynak_dosya`, `kaynak_satir`, `kural_id`, `gerekce` |
+| `etl_mutabakat` | Koşu ve dosya başına okunan, tekrar, reddedilen, karantina, kabul (artımlı koşuda ayrıca "zaten yüklü") |
+| `denetim_aylik` | Ay, karantina öncesi ve sonrası net satış |
+
+Karantina satırları `fact_satis` tablosuna girmez; böylece kontrol görünümleri, iş soruları ve tahmin
+onları göremez. Ambar henüz kurulmadığı için kayıtlar şimdilik `data/rejected/karantina.csv` ve
+`data/exports/denetim_aylik.csv` dosyalarındadır.
 
 ## Yeni veri geldiğinde dikkat edilecekler
 

@@ -10,6 +10,7 @@ from src.transform.entity_resolution import build_customer_map
 from src.transform.normalize import (match_key, normalize_branch, normalize_email,
                                      normalize_phone, parse_date)
 from src.transform.price_correction import correct_prices
+from src.validation.quarantine import classify, load_rules
 
 SALES_KEY = ["siparis_no", "satir_no", "islem_tipi"]
 
@@ -32,7 +33,7 @@ def _concat(frames: list[pd.DataFrame | None]) -> pd.DataFrame:
     return pd.concat(present, ignore_index=True) if present else pd.DataFrame()
 
 
-def load_dataset(input_dir: Path) -> Dataset:
+def load_dataset(input_dir: Path, rules_path: Path | None = None) -> Dataset:
     """Girdi klasöründeki tüm eşleşen dosyaları okur."""
     files = discover_files(input_dir)
     missing = [name for name, paths in files.items() if not paths]
@@ -41,13 +42,22 @@ def load_dataset(input_dir: Path) -> Dataset:
 
     products = _concat([read_sheet(p, "Urunler", "urun_kodu") for p in files["urunler"]])
     branches = _concat([read_sheet(p, "Subeler", "sube_kodu") for p in files["urunler"]])
-    sales = _concat([read_csv(p) for p in files["satislar"]])
+    # Kaynak satır numarası: başlık 1. satır, ilk veri 2. satır.
+    sales = _concat([read_csv(p).assign(_kaynak_dosya=p.name,
+                                        _kaynak_satir=lambda f: f.index + 2)
+                     for p in files["satislar"]])
     customers = pd.json_normalize([r for p in files["musteriler"] for r in read_customers(p)])
+
+    customers = _enrich_customers(customers)
+    sales = _enrich_sales(sales, branches)
+    types = dict(zip(customers["_no"].astype(str), customers["_segment"]))
+    status = classify(sales, types, load_rules(rules_path))
+    sales = sales.join(status.add_prefix("_"))
 
     return Dataset(
         files=files,
-        sales=_enrich_sales(sales, branches),
-        customers=_enrich_customers(customers),
+        sales=sales,
+        customers=customers,
         products=products,
         branches=branches,
         holidays=_concat([read_csv(p) for p in files["resmi_tatiller"]]),
@@ -57,7 +67,7 @@ def load_dataset(input_dir: Path) -> Dataset:
 
 def _enrich_sales(sales: pd.DataFrame, branches: pd.DataFrame) -> pd.DataFrame:
     """Ham sütunlar korunur; yardımcı sütunlar ``_`` ile başlar."""
-    raw_columns = list(sales.columns)
+    raw_columns = [c for c in sales.columns if not c.startswith("_")]
     out = sales.copy()
     parsed = out["tarih"].map(parse_date)
     out["_zaman"] = pd.to_datetime([p[0] if p else None for p in parsed])

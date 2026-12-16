@@ -1,0 +1,17 @@
+{
+  "surum": 1,
+  "miktar": {
+    "karantina": {
+      "kural_id": "K1",
+      "aciklama": "Yer tutucu adet: 16-998 arasında hiç satış yok; normal adetler müşteri tipine göre çok düşük",
+      "degerler": [999],
+      "eylem": "karantina"
+    },
+    "inceleme": {
+      "kural_id": "K1-INC",
+      "aciklama": "Müşteri tipinde gözlenen en yüksek adedin üstü: kabul edilir, yalnız işaretlenir",
+      "beklenen_en_yuksek": {"bireysel": 5, "ogrenci": 5, "anonim": 5, "kurumsal": 15}
+    },
+    "kayit_kararlari": []
+  }
+}

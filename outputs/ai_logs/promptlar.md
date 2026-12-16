@@ -1,0 +1,282 @@
+# Prompt kaydı (Claude Code)
+
+Bu projede Claude'a yazılan promptlar, kelimesi kelimesine ve sırayla. Yalnızca ev klasörü yolu `~` ile kısaltıldı. Saatler Türkiye saatidir. Yeni promptlar sona eklenir.
+
+Bu dosya tam konuşma kaydının yerine geçmez: ödev, Claude yanıtları dahil tüm konuşmaları istiyor.
+
+Not: Depodaki `PLAN.md` dosyasını oluşturan konuşma bu kayıtlarda yok; başka bir yerde yapıldıysa promptları elle ekleyin.
+
+## Prompt 1 — 16.12.2026 22:12
+
+~~~~text
+@"~/Desktop/İş Zekası Final Ödevi — Uçtan Uca BI Projesi.docx" @"~/Desktop/grup_08/BENIOKU.md" @"~/Desktop/grup_08/cevaplar_sablon.json" @"~/Desktop/grup_08/doviz_kurlari.csv" @"~/Desktop/grup_08/musteriler.jsonl" @"~/Desktop/grup_08/resmi_tatiller.csv" @"~/Desktop/grup_08/satislar.csv" @"~/Desktop/grup_08/STANDARTLAR.md" @"~/Desktop/grup_08/urunler_subeler.xlsx"
+
+[yapıştırılan metin başlangıcı]
+İş Zekâsı Final Projesi — Aşama 1: Proje Mimarisi ve Veri Keşfi
+Bir Senior Data Engineer, Business Intelligence Architect ve Python Software Engineer olarak hareket etmeni istiyorum.
+Yüksek lisans İş Zekâsı dersi kapsamında uçtan uca bir Business Intelligence projesi geliştireceğiz.
+Eklerde iki dosya bulunmaktadır:
+
+* İş Zekası Final Ödevi — Uçtan Uca BI Projesi.docx
+* grup_08.zip
+
+Ödev yönergesini ve ZIP içerisindeki tüm dosyaları eksiksiz incele. Özellikle BENIOKU.md, STANDARTLAR.md ve cevaplar_sablon.json dosyalarındaki gereksinimleri dikkate al.
+1. Projenin amacı
+Anka Perakende A.Ş. isimli perakende şirketi için aşağıdaki bileşenlerden oluşan bir iş zekâsı sistemi geliştireceğiz:
+
+* Ham veri kaynakları
+* Veri kalitesi analizi
+* ETL pipeline
+* DuckDB veri ambarı
+* Star Schema boyutsal veri modeli
+* SQL tabanlı iş analizleri
+* Satış tahmin modeli
+* Streamlit yönetim dashboard'u
+* Otomatik testler
+* Teknik dokümantasyon ve karar raporu
+
+Proje akademik gereksinimlere uygun, modüler, sürdürülebilir, test edilebilir ve farklı bilgisayarlarda çalıştırılabilir olmalıdır.
+2. Teknoloji yığını
+Aşağıdaki teknolojileri temel al:
+
+* Python 3.12
+* DuckDB
+* Pandas
+* NumPy
+* OpenPyXL
+* Streamlit
+* Plotly
+* Statsmodels
+* Scikit-learn
+* Pytest
+* Git
+
+Gereksiz bağımlılıklar ve aşırı karmaşık mimariler kullanma.
+3. Proje mimarisi
+Proje için aşağıdaki klasör yapısını temel al. Gerekli gördüğün değişiklikleri gerekçeleriyle açıkla.
+
+```
+Anka-BI-Grup08/
+├── data/
+│   ├── raw/
+│   ├── warehouse/
+│   ├── exports/
+│   └── rejected/
+├── src/
+│   ├── extract/
+│   ├── transform/
+│   ├── load/
+│   ├── validation/
+│   ├── analytics/
+│   └── forecasting/
+├── dashboard/
+│   ├── pages/
+│   └── components/
+├── sql/
+│   ├── schema.sql
+│   └── views.sql
+├── tests/
+├── docs/
+├── outputs/
+│   ├── screenshots/
+│   ├── ai_logs/
+│   └── logs/
+├── etl.py
+├── tahmin.py
+├── dashboard.py
+├── requirements.txt
+├── CALISTIR.md
+├── README.md
+└── .gitignore
+```
+
+Proje kökündeki etl.py ve tahmin.py dosyaları uygulamanın giriş noktaları olmalıdır. İş mantığı ilgili src modüllerinde bulunmalıdır.
+4. Zorunlu teknik gereksinimler
+Projenin ilerleyen aşamalarında aşağıdaki komutlar eksiksiz çalışmalıdır:
+
+```
+pip install -r requirements.txt
+
+python etl.py --girdi <girdi_klasoru> --ambar <ambar_dosyasi.duckdb>
+
+python tahmin.py --ambar <ambar_dosyasi.duckdb>
+```
+
+ETL mimarisi aşağıdaki gereksinimleri destekleyecek şekilde planlanmalıdır:
+
+* Incremental Loading
+* Idempotency
+* Duplicate Detection
+* Data Validation
+* Customer Entity Resolution
+* Error Logging
+* Referential Integrity
+* Dynamic File Discovery
+
+Girdi klasöründeki aşağıdaki dosya desenleri desteklenmelidir:
+
+* satislar*.csv
+* musteriler*
+* urunler*.xlsx
+* doviz_kurlari*.csv
+* resmi_tatiller*.csv
+
+Yeni ürün dosyalarında Subeler sayfası bulunmayabileceğini dikkate al.
+Aynı verinin tekrar yüklenmesi satış toplamlarını değiştirmemelidir. Yeni müşteri ve ürün kayıtları desteklenmelidir. Hiçbir kayıt sessizce kaybolmamalıdır.
+ETL, fact_tahmin tablosunu değiştirmemelidir.
+İlerleyen aşamalarda DuckDB içerisinde aşağıdaki zorunlu kontrol çıktıları oluşturulacaktır:
+
+* v_kontrol_aylik
+* v_kontrol_sube_ay
+* v_kontrol_islem
+* v_kontrol_urun
+* v_kontrol_musteri
+* fact_tahmin
+
+Sütun isimleri, veri tipleri ve hesaplamalar ödevin teknik standartlarına uygun olmalıdır.
+5. Bu aşamada yapılacak işlemler
+Şimdilik yalnızca proje mimarisini ve veri keşfi aşamasını gerçekleştir.
+5.1. Proje kurulumu
+
+* Proje klasörlerini oluştur.
+* ZIP içerisindeki orijinal ham verileri data/raw klasörüne yerleştir.
+* Ham veri dosyalarını değiştirme.
+* README.md dosyasını oluştur.
+* requirements.txt dosyasını oluştur.
+* CALISTIR.md dosyasının başlangıç sürümünü oluştur.
+* .gitignore dosyasını oluştur.
+* Gerekli Python modüllerinin başlangıç iskeletlerini oluştur.
+* docs/architecture.md dosyasında sistem mimarisini ve bileşenlerin sorumluluklarını açıkla.
+
+5.2. Veri keşfi
+Her veri kaynağını programatik olarak incele.
+Her dosya için aşağıdaki bilgileri çıkar:
+
+* Dosya adı ve formatı
+* Satır ve sütun sayısı
+* Sütun isimleri
+* Veri tipleri
+* Eksik değerler
+* Benzersiz değer sayıları
+* Tarih aralıkları
+* Potansiyel birincil anahtarlar
+* Dosyalar arasındaki potansiyel ilişkiler
+* JSON dosyalarının iç içe veri yapısı
+* Excel sayfalarının içerikleri
+
+Bulguları docs/data_dictionary.md dosyasına kaydet.
+5.3. Veri kalitesi analizi
+Grup 08'e ait gerçek verileri inceleyerek aşağıdaki potansiyel sorunları araştır:
+
+* Tekrarlanan satış kayıtları
+* Tekrarlanan müşteri kayıtları
+* Aynı kişiye ait farklı müşteri numaraları
+* Eksik veya hatalı değerler
+* Tutarsız tarih formatları
+* Tutarsız ürün, müşteri ve şube kodları
+* Sayısal format farklılıkları
+* Para birimi tutarsızlıkları
+* İndirim oranı problemleri
+* Satış ve iade işlemlerindeki tutarsızlıklar
+* Geçersiz referanslar
+* Veri kaynakları arasındaki eşleşme sorunları
+* Diğer gruba özel veri kalitesi problemleri
+
+Herhangi bir problemin gerçekten var olduğunu varsayma. Gerçek veriler üzerinden doğrula.
+Her tespit edilen sorun için aşağıdaki bilgileri raporla:
+
+* Sorun numarası
+* Kaynak dosya
+* İlgili sütun
+* Sorunun açıklaması
+* Etkilenen satır sayısı
+* Örnek kayıtlar
+* Önerilen çözüm
+* Çözümün gerekçesi
+* Olası riskler
+
+Sonuçları docs/data_quality.xlsx dosyasına kaydet.
+Etkilenen satır sayılarını tahmin etme veya uydurma. Gerçek veri üzerinden hesapla.
+6. Geliştirme kuralları
+
+* Hard-coded dosya yolları kullanma.
+* Platform bağımsız dosya yolları kullan.
+* Kodları modüler tasarla.
+* Açıklayıcı fonksiyon ve değişken isimleri kullan.
+* Gerektiğinde type hints ve docstring kullan.
+* Orijinal ham verileri değiştirme.
+* Ödevde belirtilen net satış hesaplama kurallarını esas al.
+* İş kurallarını varsaymak yerine kaynak dokümanlardan doğrula.
+* Belirsiz veya birden fazla çözümü bulunan tasarım kararlarını gerekçeleri ve alternatifleriyle açıkla.
+* Onay gerektiren veri temizleme kararlarını uygulamadan önce bana sun.
+* Yapay zekâ tarafından önerilen tasarım kararlarının daha sonra akademik karar raporunda kullanılabilmesi için kayıtlarını tut.
+
+7. Bu aşamanın sınırları
+Henüz aşağıdaki işlemleri gerçekleştirme:
+
+* Nihai Star Schema tasarımı
+* Tam ETL implementasyonu
+* Veri ambarının doldurulması
+* Satış tahmin modelinin eğitilmesi
+* Dashboard geliştirilmesi
+* Altı iş sorusunun nihai cevaplarının hesaplanması
+* Final karar raporunun hazırlanması
+
+Bu aşamada amacımız doğru proje altyapısını kurmak ve gerçek veriyi detaylı şekilde anlamaktır.
+8. Beklenen çıktı
+İşlemleri tamamladıktan sonra Türkçe olarak aşağıdaki başlıklarda bir sonuç raporu sun:
+
+1. Oluşturulan proje mimarisi
+2. Oluşturulan dosyalar
+3. Veri kaynaklarının genel özellikleri
+4. Tespit edilen gerçek veri kalitesi sorunları
+5. Her sorunun etkilediği satır sayısı
+6. Önerilen veri temizleme stratejileri
+7. Mimari tasarım kararları ve gerekçeleri
+8. Belirsizlikler ve riskler
+9. Onayımı gerektiren kararlar
+10. Bir sonraki aşama için önerilen çalışma planı
+
+İlk aşamayı tamamladıktan sonra dur ve onayımı bekle. Ben onay vermeden Star Schema ve ETL geliştirme aşamasına geçme.
+[yapıştırılan metin sonu]
+~~~~
+
+### Bu istek sırasında verilen onay
+
+**Claude'un sorusu (kurulum):** Python 3.12 kurulup `.venv` oluşturulsun ve paketler indirilsin mi?  
+**Yanıt:** "Onaylıyorum (Recommended)"
+
+## Prompt 2 — 16.12.2026 22:32
+
+~~~~text
+1. K1- Adet =99 olan kayıtlar --> henüz onaylamıyorum Bu 10 kaydı detaylı incele. İşlem numarası, tarih, ürün, kategori, müşteri, müşteri tipi, şube, adet, birim fiyat, net satış tutarı ve varsa ilişkili iade kayıtlarını tablo halinde göster. Aynı ürünlerin normal satış miktarlarıyla karşılaştır. 999 değerinin veri hatası olduğunu gösteren kanıtları araştır. BENIOKU.md ve STANDARTLAR.md dosyalarında ilgili iş kurallarını tekrar kontrol et. Aşağıdaki senaryoların aylık ve toplam net satışlara etkisini karşılaştır: Kayıtların olduğu gibi korunması, Kayıtların karantinaya alınması, Güvenilir bir kanıt varsa adet değerinin düzeltilmesi Kanıt olmadan adet değeri üretme veya kayıt silme. Nihai kararı bana bırak.
+2. K2 — 100 kat yüksek fiyatlar --> Koşullu olarak onaylıyorum. Fiyatların aynı ürün, uygun fiyat dönemi ve para birimi üzerinden doğrulandığından emin ol. Orijinal fiyatı koru, düzeltilmiş fiyatı ayrı tut ve düzeltme gerekçesini kaydet.
+3. K3 — Müşteri eşleştirme --> E-posta veya telefon eşleşmesinin tek başına yeterli olup olmadığını tekrar değerlendir. Eşleşen 51 kişinin kayıtlarını isim, soyisim, doğum yılı, müşteri tipi, telefon ve e-posta üzerinden karşılaştır. Ortak iletişim bilgileri kullanan farklı kişilerin yanlışlıkla birleştirilmediğinden emin ol. Çelişkili kayıtları otomatik birleştirme. Tekil müşteri boyutu ile orijinal CRM kayıtları arasında bir eşleştirme tablosu tasarla. v_kontrol_musteri görünümünde yüklenen tüm orijinal CRM kayıt numaraları korunmalıdır.
+4. K4 — Gelecek dönem tatilleri --> Onaylıyorum. Şimdilik manuel veri ekleme. Tahmin modeli aşamasında değerlendir.
+5. K5 — Ham verilerin Git'e eklenmemesi --> Onaylıyorum. Ancak final teslim paketinin çalıştırılabilirliğini ayrıca kontrol edeceğiz. 
+6. Tüm bu K serisini bitir ve bir commit mesajı at repoya branch açmana gerek yok, direk maine commit atabilirsin en sonda commite kadar yaptıklarını bana temizinden anlat hangi dosyada hangi bilgiler var ne yaptın neler kaldı.
+~~~~
+
+## Prompt 3 — 16.12.2026 22:43
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+K1 için B seçeneğini, yani karantinaya alma kararını onaylıyorum.
+999 adetli 10 kaydın karantinaya alınmasını, 16–998 aralığında hiçbir satış kaydı bulunmaması ve müşteri tiplerine göre normal satış miktarlarının çok daha düşük olması nedeniyle uygun buluyorum.
+Ancak aşağıdaki kurallara dikkat et:
+
+* Bu kayıtları fiziksel olarak silme.
+* Orijinal ham verileri değiştirme.
+* Karantina kayıtlarında tüm orijinal sütunları, kaynak dosyayı, kayıt kimliğini ve karantina gerekçesini sakla.
+* Karantinaya alınan kayıtları net satış hesaplamalarına, iş sorularına ve tahmin modeline dahil etme.
+* Kuralı merkezi ve yapılandırılabilir şekilde tasarla. Gerekirse karantina kararını daha sonra değiştirebilelim.
+* Yeni gelen verilerde benzer şüpheli miktarları tespit et. Ancak 15 adedin üzerindeki bütün satışları otomatik olarak hatalı kabul etme.
+* Satır mutabakatı oluştur: okunan kayıt, tekrarlı kayıt, karantina kaydı ve kabul edilen kayıt sayılarını açıklanabilir şekilde raporla.
+* Karantina öncesi ve sonrası aylık satış toplamlarını denetim amacıyla sakla.
+* Kararın otomatik değerlendirme üzerindeki belirsizliğini decisions.md dosyasında belirt.
+
+K2, K3, K4 ve K5 kararlarını da onaylıyorum.
+[yapıştırılan metin sonu]
+
+ Ek olarak her konuşmamızı kayıt altına alabilceiğin bir md dsoyasında tut sana nasıl bir pormpt verdiğimi en son çıkarmamız lazım attığım en baştan tüm promtları ve bundan sonrakileri ekle , bu işler bittikten sonra bir commit daha at ve ben en sonunda push atıp repoya yollucam.
+~~~~

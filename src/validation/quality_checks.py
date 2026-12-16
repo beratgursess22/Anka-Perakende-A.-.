@@ -88,9 +88,9 @@ def sales_issues(data: Dataset) -> list[Issue]:
               f"Net etki {_money(quantity['_net'].sum())}. Hiçbirinin iadesi yok.",
               len(quantity), "satır",
               _examples(quantity, cols + ["urun_kodu", "adet", "musteri_id"]),
-              "KARAR BEKLİYOR (K1): ayrıntı docs/k1_adet_999.md.",
+              "K1 (onaylandı): karantina; kural config/kalite_kurallari.json, kayıt silinmez.",
               "999 bir yer tutucu/test değeri görünümünde; gerçek adet veriden türetilemiyor.",
-              "Gerçek toplu satışsa ciro ve v_kontrol_islem sayıları eksik çıkar.", True),
+              "Gerçek toplu satışsa ciro ve v_kontrol_islem sayıları eksik çıkar."),
         Issue("Biçim", SALES_FILE, "musteri_id",
               "Satışta müşteri numarası çıplak sayı (278), CRM'de MUS-000278. "
               "Dönüşümden sonra eşleşmeyen numara yok.",

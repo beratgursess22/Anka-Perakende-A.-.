@@ -4,8 +4,11 @@ from pathlib import Path
 import pytest
 
 from src.transform.entity_resolution import build_customer_map
+from src.validation.audit import (monthly_audit, quarantine_records, raw_columns,
+                                  reconciliation)
 from src.validation.dataset import load_dataset
 from src.validation.quality_checks import clean_checks
+from src.validation.quarantine import accepted
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
 pytestmark = pytest.mark.skipif(not (RAW / "satislar.csv").exists(), reason="ham veri yok")
@@ -40,3 +43,14 @@ def test_customer_map_keeps_every_crm_number(data):
 
 def test_investigated_checks_are_clean(data):
     assert [c for c in clean_checks(data) if c[1]] == []
+
+
+def test_reconciliation_and_quarantine(data):
+    row = reconciliation(data.sales)[["okunan", "tekrar", "reddedildi", "karantina", "kabul"]].sum()
+    assert row.tolist() == [67030, 958, 0, 10, 66062]
+    records = quarantine_records(data.sales)
+    assert len(records) == 10 and set(records["adet"]) == {"999"}
+    assert set(raw_columns(data.sales)) <= set(records.columns)
+    monthly = monthly_audit(data.sales)
+    assert round(monthly["fark"].sum(), 2) == 8373727.89
+    assert round(accepted(data.sales)["_net_duzeltilmis"].sum(), 2) == 237426473.33
