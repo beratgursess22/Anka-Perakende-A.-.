@@ -1,0 +1,614 @@
+# Konuşma kaydı (Claude Code)
+
+Claude Code oturum kayıtlarından `python tools/konusma_aktar.py` ile üretilir. Metinler yeniden yazılmaz; ev klasörü yolu `~` olarak kısaltılır. Saatler Türkiye saatidir.
+
+Araç çıktıları ve iç düşünme bu dökümde yoktur; ham kayıtlar `orijinal/` klasöründedir.
+
+## Prompt 1 — 16.12.2026 22:12
+
+~~~~text
+@"~/Desktop/İş Zekası Final Ödevi — Uçtan Uca BI Projesi.docx" @"~/Desktop/grup_08/BENIOKU.md" @"~/Desktop/grup_08/cevaplar_sablon.json" @"~/Desktop/grup_08/doviz_kurlari.csv" @"~/Desktop/grup_08/musteriler.jsonl" @"~/Desktop/grup_08/resmi_tatiller.csv" @"~/Desktop/grup_08/satislar.csv" @"~/Desktop/grup_08/STANDARTLAR.md" @"~/Desktop/grup_08/urunler_subeler.xlsx"
+
+[yapıştırılan metin başlangıcı]
+İş Zekâsı Final Projesi — Aşama 1: Proje Mimarisi ve Veri Keşfi
+Bir Senior Data Engineer, Business Intelligence Architect ve Python Software Engineer olarak hareket etmeni istiyorum.
+Yüksek lisans İş Zekâsı dersi kapsamında uçtan uca bir Business Intelligence projesi geliştireceğiz.
+Eklerde iki dosya bulunmaktadır:
+
+* İş Zekası Final Ödevi — Uçtan Uca BI Projesi.docx
+* grup_08.zip
+
+Ödev yönergesini ve ZIP içerisindeki tüm dosyaları eksiksiz incele. Özellikle BENIOKU.md, STANDARTLAR.md ve cevaplar_sablon.json dosyalarındaki gereksinimleri dikkate al.
+1. Projenin amacı
+Anka Perakende A.Ş. isimli perakende şirketi için aşağıdaki bileşenlerden oluşan bir iş zekâsı sistemi geliştireceğiz:
+
+* Ham veri kaynakları
+* Veri kalitesi analizi
+* ETL pipeline
+* DuckDB veri ambarı
+* Star Schema boyutsal veri modeli
+* SQL tabanlı iş analizleri
+* Satış tahmin modeli
+* Streamlit yönetim dashboard'u
+* Otomatik testler
+* Teknik dokümantasyon ve karar raporu
+
+Proje akademik gereksinimlere uygun, modüler, sürdürülebilir, test edilebilir ve farklı bilgisayarlarda çalıştırılabilir olmalıdır.
+2. Teknoloji yığını
+Aşağıdaki teknolojileri temel al:
+
+* Python 3.12
+* DuckDB
+* Pandas
+* NumPy
+* OpenPyXL
+* Streamlit
+* Plotly
+* Statsmodels
+* Scikit-learn
+* Pytest
+* Git
+
+Gereksiz bağımlılıklar ve aşırı karmaşık mimariler kullanma.
+3. Proje mimarisi
+Proje için aşağıdaki klasör yapısını temel al. Gerekli gördüğün değişiklikleri gerekçeleriyle açıkla.
+
+```
+Anka-BI-Grup08/
+├── data/
+│   ├── raw/
+│   ├── warehouse/
+│   ├── exports/
+│   └── rejected/
+├── src/
+│   ├── extract/
+│   ├── transform/
+│   ├── load/
+│   ├── validation/
+│   ├── analytics/
+│   └── forecasting/
+├── dashboard/
+│   ├── pages/
+│   └── components/
+├── sql/
+│   ├── schema.sql
+│   └── views.sql
+├── tests/
+├── docs/
+├── outputs/
+│   ├── screenshots/
+│   ├── ai_logs/
+│   └── logs/
+├── etl.py
+├── tahmin.py
+├── dashboard.py
+├── requirements.txt
+├── CALISTIR.md
+├── README.md
+└── .gitignore
+```
+
+Proje kökündeki etl.py ve tahmin.py dosyaları uygulamanın giriş noktaları olmalıdır. İş mantığı ilgili src modüllerinde bulunmalıdır.
+4. Zorunlu teknik gereksinimler
+Projenin ilerleyen aşamalarında aşağıdaki komutlar eksiksiz çalışmalıdır:
+
+```
+pip install -r requirements.txt
+
+python etl.py --girdi <girdi_klasoru> --ambar <ambar_dosyasi.duckdb>
+
+python tahmin.py --ambar <ambar_dosyasi.duckdb>
+```
+
+ETL mimarisi aşağıdaki gereksinimleri destekleyecek şekilde planlanmalıdır:
+
+* Incremental Loading
+* Idempotency
+* Duplicate Detection
+* Data Validation
+* Customer Entity Resolution
+* Error Logging
+* Referential Integrity
+* Dynamic File Discovery
+
+Girdi klasöründeki aşağıdaki dosya desenleri desteklenmelidir:
+
+* satislar*.csv
+* musteriler*
+* urunler*.xlsx
+* doviz_kurlari*.csv
+* resmi_tatiller*.csv
+
+Yeni ürün dosyalarında Subeler sayfası bulunmayabileceğini dikkate al.
+Aynı verinin tekrar yüklenmesi satış toplamlarını değiştirmemelidir. Yeni müşteri ve ürün kayıtları desteklenmelidir. Hiçbir kayıt sessizce kaybolmamalıdır.
+ETL, fact_tahmin tablosunu değiştirmemelidir.
+İlerleyen aşamalarda DuckDB içerisinde aşağıdaki zorunlu kontrol çıktıları oluşturulacaktır:
+
+* v_kontrol_aylik
+* v_kontrol_sube_ay
+* v_kontrol_islem
+* v_kontrol_urun
+* v_kontrol_musteri
+* fact_tahmin
+
+Sütun isimleri, veri tipleri ve hesaplamalar ödevin teknik standartlarına uygun olmalıdır.
+5. Bu aşamada yapılacak işlemler
+Şimdilik yalnızca proje mimarisini ve veri keşfi aşamasını gerçekleştir.
+5.1. Proje kurulumu
+
+* Proje klasörlerini oluştur.
+* ZIP içerisindeki orijinal ham verileri data/raw klasörüne yerleştir.
+* Ham veri dosyalarını değiştirme.
+* README.md dosyasını oluştur.
+* requirements.txt dosyasını oluştur.
+* CALISTIR.md dosyasının başlangıç sürümünü oluştur.
+* .gitignore dosyasını oluştur.
+* Gerekli Python modüllerinin başlangıç iskeletlerini oluştur.
+* docs/architecture.md dosyasında sistem mimarisini ve bileşenlerin sorumluluklarını açıkla.
+
+5.2. Veri keşfi
+Her veri kaynağını programatik olarak incele.
+Her dosya için aşağıdaki bilgileri çıkar:
+
+* Dosya adı ve formatı
+* Satır ve sütun sayısı
+* Sütun isimleri
+* Veri tipleri
+* Eksik değerler
+* Benzersiz değer sayıları
+* Tarih aralıkları
+* Potansiyel birincil anahtarlar
+* Dosyalar arasındaki potansiyel ilişkiler
+* JSON dosyalarının iç içe veri yapısı
+* Excel sayfalarının içerikleri
+
+Bulguları docs/data_dictionary.md dosyasına kaydet.
+5.3. Veri kalitesi analizi
+Grup 08'e ait gerçek verileri inceleyerek aşağıdaki potansiyel sorunları araştır:
+
+* Tekrarlanan satış kayıtları
+* Tekrarlanan müşteri kayıtları
+* Aynı kişiye ait farklı müşteri numaraları
+* Eksik veya hatalı değerler
+* Tutarsız tarih formatları
+* Tutarsız ürün, müşteri ve şube kodları
+* Sayısal format farklılıkları
+* Para birimi tutarsızlıkları
+* İndirim oranı problemleri
+* Satış ve iade işlemlerindeki tutarsızlıklar
+* Geçersiz referanslar
+* Veri kaynakları arasındaki eşleşme sorunları
+* Diğer gruba özel veri kalitesi problemleri
+
+Herhangi bir problemin gerçekten var olduğunu varsayma. Gerçek veriler üzerinden doğrula.
+Her tespit edilen sorun için aşağıdaki bilgileri raporla:
+
+* Sorun numarası
+* Kaynak dosya
+* İlgili sütun
+* Sorunun açıklaması
+* Etkilenen satır sayısı
+* Örnek kayıtlar
+* Önerilen çözüm
+* Çözümün gerekçesi
+* Olası riskler
+
+Sonuçları docs/data_quality.xlsx dosyasına kaydet.
+Etkilenen satır sayılarını tahmin etme veya uydurma. Gerçek veri üzerinden hesapla.
+6. Geliştirme kuralları
+
+* Hard-coded dosya yolları kullanma.
+* Platform bağımsız dosya yolları kullan.
+* Kodları modüler tasarla.
+* Açıklayıcı fonksiyon ve değişken isimleri kullan.
+* Gerektiğinde type hints ve docstring kullan.
+* Orijinal ham verileri değiştirme.
+* Ödevde belirtilen net satış hesaplama kurallarını esas al.
+* İş kurallarını varsaymak yerine kaynak dokümanlardan doğrula.
+* Belirsiz veya birden fazla çözümü bulunan tasarım kararlarını gerekçeleri ve alternatifleriyle açıkla.
+* Onay gerektiren veri temizleme kararlarını uygulamadan önce bana sun.
+* Yapay zekâ tarafından önerilen tasarım kararlarının daha sonra akademik karar raporunda kullanılabilmesi için kayıtlarını tut.
+
+7. Bu aşamanın sınırları
+Henüz aşağıdaki işlemleri gerçekleştirme:
+
+* Nihai Star Schema tasarımı
+* Tam ETL implementasyonu
+* Veri ambarının doldurulması
+* Satış tahmin modelinin eğitilmesi
+* Dashboard geliştirilmesi
+* Altı iş sorusunun nihai cevaplarının hesaplanması
+* Final karar raporunun hazırlanması
+
+Bu aşamada amacımız doğru proje altyapısını kurmak ve gerçek veriyi detaylı şekilde anlamaktır.
+8. Beklenen çıktı
+İşlemleri tamamladıktan sonra Türkçe olarak aşağıdaki başlıklarda bir sonuç raporu sun:
+
+1. Oluşturulan proje mimarisi
+2. Oluşturulan dosyalar
+3. Veri kaynaklarının genel özellikleri
+4. Tespit edilen gerçek veri kalitesi sorunları
+5. Her sorunun etkilediği satır sayısı
+6. Önerilen veri temizleme stratejileri
+7. Mimari tasarım kararları ve gerekçeleri
+8. Belirsizlikler ve riskler
+9. Onayımı gerektiren kararlar
+10. Bir sonraki aşama için önerilen çalışma planı
+
+İlk aşamayı tamamladıktan sonra dur ve onayımı bekle. Ben onay vermeden Star Schema ve ETL geliştirme aşamasına geçme.
+[yapıştırılan metin sonu]
+~~~~
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Inspect project folder, inputs and Python setup
+
+> Araç — Bash: Extract text from the assignment document
+
+> Araç — Bash: Inspect project folder, inputs and Python setup
+
+> Araç — Bash: Find installed Python versions and list the ZIP
+
+> Araç — Bash: Check Python packages and compare ZIP with folder
+
+> Araç — AskUserQuestion
+
+**Sorulan onay ve yanıt:** Your questions have been answered: "Bu Mac'te Python 3.12 yok (sistemde 3.9, Homebrew'da 3.13 var) ve openpyxl/duckdb kurulu değil. Aşama 1 için Homebrew'dan python@3.12 (yaklaşık 70 MB) kurup proje içinde .venv oluşturmamı ve PyPI'dan requirements.txt paketlerini (pandas, numpy, duckdb, openpyxl, streamlit, plotly, statsmodels, scikit-learn, pytest; bağımlılıklarla yaklaşık 200-300 MB indirme) indirmemi onaylıyor musun?"="Onaylıyorum (Recommended)". You can now continue with these answers in mind.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Install Python 3.12, create venv and packages
+
+> Araç — Bash: Create folders and copy raw data from ZIP
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Peek at raw files and Excel sheets
+
+> Araç — Bash: Profile sales and customer data
+
+> Araç — Bash: Analyze duplicates, returns, prices and dates
+
+> Araç — Bash: Rerun analysis after date fix
+
+> Araç — Bash: Investigate order date conflicts and price variants
+
+**Claude (22:15):**
+
+Satış verisinin tekrar, iade, adet ve fiyat kontrolleri bitti. Şimdi müşteri, ürün, tatil ve kur verilerini kontrol ediyorum.
+
+> Araç — Bash: Analyze customer duplicates and references
+
+> Araç — Bash: Analyze products, holidays, FX and outlier impact
+
+> Araç — Bash: Run remaining consistency checks
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Write exploration modules and generate reports
+
+> Araç — Bash: Add entry points, tests, requirements and run tests
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Write docs and verify outputs
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Confirm ignored files and final layout
+
+**Claude (22:20):**
+
+Aşama 1 tamamlandı: proje iskeleti kuruldu, ham veri incelendi, kalite tablosu koddan üretildi ve 27 test geçiyor. Star Schema ve ETL'ye geçmedim; hiçbir şey commit edilmedi.
+
+## 1. Oluşturulan proje mimarisi
+Akış: ham dosyalar → `extract` → `transform` → `validation` → `load` → DuckDB → `analytics` ve `forecasting` → Streamlit.
+
+Önerdiğin yapıdan sapmalar:
+- Ayrı bir `Anka-BI-Grup08/` açmadım; depo kökü proje kökü oldu, çünkü teslim zip'inin kökünde `etl.py` isteniyor.
+- `dashboard/` klasörü ile `dashboard.py` aynı adı taşıdığı için `__init__.py` ekledim.
+- Sayfalar için ileride `st.navigation` gerekecek; Streamlit `dashboard/pages/` klasörünü kendiliğinden bulmaz.
+
+## 2. Oluşturulan dosyalar
+- **Belgeler:** [README.md](README.md), [CALISTIR.md](CALISTIR.md), [mimari](docs/architecture.md), [veri sözlüğü](docs/data_dictionary.md), [kalite tablosu](docs/data_quality.xlsx), [karar kayıtları](docs/decisions.md)
+- **Kod:** `src/` altında okuma, normalizasyon, kişi eşleme ve kalite kontrolleri; `tests/`
+- **İskelet:** `etl.py` ve `tahmin.py` "uygulanmadı" deyip çıkış kodu 1 döndürür; `dashboard.py` yalnızca bilgi mesajı gösterir; `sql/` boş şablondur.
+- **Ortam:** Python 3.12 ve `.venv` kuruldu. DuckDB'yi temkin amacıyla 2.x yerine 1.x'e sabitledim.
+
+## 3. Veri kaynaklarının genel özellikleri
+| Kaynak | Boyut | Not |
+|---|---|---|
+| `satislar.csv` | 67.030 satır, 12 sütun | cp1254; 2023-01-01 – 2025-06-30 |
+| `musteriler.jsonl` | 2.049 kayıt | İç içe `iletisim` ve `adres` |
+| `Urunler` sayfası | 77 ürün | Başlık 4. satırda |
+| `Subeler` sayfası | 8 şube | SB08 Mart 2024'te açılmış |
+| `resmi_tatiller.csv` | 39 satır | 2025-06-09'da bitiyor |
+| `doviz_kurlari.csv` | 30 ay | Satışların tamamı TRY |
+
+## 4–6. Sorunlar, etkiledikleri sayı ve önerilen temizlik
+| Sorun | Etki | Öneri |
+|---|---|---|
+| Birebir tekrar eden satış | 958 fazla satır (3,61 M TL) | Bir kez say |
+| ISO dışı tarih (2 ek biçim) | 27.075 satır | Biçime göre ayrıştır |
+| Şube kodu, 32 yazım | 16.807 satır | `SB0x`'e eşle |
+| Fiyat tam 100 kat | 9 satır | 100'e böl, işaretle |
+| `adet = 999` | 10 satır (8,37 M TL) | Karantina |
+| Aynı kişiye iki kayıt | 51 kişi, 102 kayıt | E-posta veya telefonla eşle |
+| Şehir yazımı | 686 kayıt | Tek yazıma çevir |
+| Segment yazımı | 347 kayıt | 3 değere eşle |
+| Kayıt tarihi `gg.aa.yyyy` | 683 kayıt | `DATE`'e çevir |
+| Boş telefon | 69 kayıt | NULL bırak |
+| Kategori yazımı | 19 ürün | 6 kategoriye eşle |
+| Boş maliyet | 4 ürün | NULL bırak |
+| Aynı güne iki tatil | 2 satır | Gün başına tek satır |
+
+Tamamı (23 madde; örnekler, gerekçeler ve riskler) Excel'de.
+
+**Sorun çıkmayanlar:** satışsız iade, satıştan fazla iade, bilinmeyen ürün veya müşteri, geçersiz indirim oranı ve kayıttan önce satış yok.
+
+**Hata gibi görünüp olmayanlar:**
+- Boş doğum yılı olan 268 kaydın tamamı kurumsal müşteri.
+- İadelerdeki "eski" fiyatlar, satış anındaki fiyatla aynı.
+
+## 7. Mimari tasarım kararları
+- **Sayılar koddan üretiliyor:** Excel ve veri sözlüğü tek komutla yenilenir.
+- **Ham değerler korunuyor:** normalizasyon ayrı sütunlara yazılıyor.
+- **Kodlama:** önce UTF-8, olmazsa cp1254; yeni dosyalar farklı kodlamayla gelebilir.
+- **Sürüm aralıkları:** farklı bilgisayarlarda kurulum kırılmasın diye.
+
+## 8. Belirsizlikler ve riskler
+- **999 kararı notu etkileyebilir.** Bu satırlar net satışın yaklaşık %3,4'ü, ödevin toleransı ise ±%1. Beklenen cevabı bilmiyoruz.
+- **Yeni dosyadaki iadeler** ambardaki eski satışlara başvuracak; ETL bunu desteklemeli.
+- **Son ayın iadeleri eksik.** İadeler 2–22 gün sonra geldiği için Haziran 2025 net satışı olduğundan yüksek görünebilir.
+- **Tahmin dönemine ait tatil verisi yok.**
+- **Claude konuşma kayıtlarını** `outputs/ai_logs/` klasörüne sen aktarmalısın.
+- Klasördeki `PLAN.md` dosyasına dokunmadım; sayıları büyük ölçüde doğrulandı, iki netleştirmeyi karar kayıtlarına yazdım.
+- Masaüstündeki `AGENTS.md` başka bir projeye (Okey 101) ait olduğu için uygulamadım.
+
+## 9. Onayını gerektiren kararlar
+| No | Karar | Önerim |
+|---|---|---|
+| K1 | `adet = 999` | Karantina |
+| K2 | 100 kat fiyat | 100'e böl; her sonuç aynı ayın gerçek fiyatına eşit |
+| K3 | Kişi eşleme | E-posta veya telefon (1.998 tekil kişi) |
+| K4 | 2025 Tem–Eyl tatilleri | Ambara elle ekleme; model aşamasında karar ver |
+| K5 | Ham veri git'te olsun mu? | Olmasın |
+
+## 10. Sonraki aşama planı
+1. Yıldız şema: granülarite, anahtarlar, diyagram (onayına sunarım).
+2. `schema.sql` ve `etl.py`: red tablosu ve yükleme günlüğüyle.
+3. Kontrol görünümleri.
+4. Artımlı yükleme testleri: aynı veri iki kez, sahte Temmuz dosyası, yeni ürün ve müşteri, `Subeler` sayfasız Excel.
+
+K1–K5'i önerdiğim gibi onaylayıp Aşama 2'ye (yıldız şema tasarımı) geçmemi istiyor musun?
+
+## Prompt 2 — 16.12.2026 22:32
+
+~~~~text
+1. K1- Adet =99 olan kayıtlar --> henüz onaylamıyorum Bu 10 kaydı detaylı incele. İşlem numarası, tarih, ürün, kategori, müşteri, müşteri tipi, şube, adet, birim fiyat, net satış tutarı ve varsa ilişkili iade kayıtlarını tablo halinde göster. Aynı ürünlerin normal satış miktarlarıyla karşılaştır. 999 değerinin veri hatası olduğunu gösteren kanıtları araştır. BENIOKU.md ve STANDARTLAR.md dosyalarında ilgili iş kurallarını tekrar kontrol et. Aşağıdaki senaryoların aylık ve toplam net satışlara etkisini karşılaştır: Kayıtların olduğu gibi korunması, Kayıtların karantinaya alınması, Güvenilir bir kanıt varsa adet değerinin düzeltilmesi Kanıt olmadan adet değeri üretme veya kayıt silme. Nihai kararı bana bırak.
+2. K2 — 100 kat yüksek fiyatlar --> Koşullu olarak onaylıyorum. Fiyatların aynı ürün, uygun fiyat dönemi ve para birimi üzerinden doğrulandığından emin ol. Orijinal fiyatı koru, düzeltilmiş fiyatı ayrı tut ve düzeltme gerekçesini kaydet.
+3. K3 — Müşteri eşleştirme --> E-posta veya telefon eşleşmesinin tek başına yeterli olup olmadığını tekrar değerlendir. Eşleşen 51 kişinin kayıtlarını isim, soyisim, doğum yılı, müşteri tipi, telefon ve e-posta üzerinden karşılaştır. Ortak iletişim bilgileri kullanan farklı kişilerin yanlışlıkla birleştirilmediğinden emin ol. Çelişkili kayıtları otomatik birleştirme. Tekil müşteri boyutu ile orijinal CRM kayıtları arasında bir eşleştirme tablosu tasarla. v_kontrol_musteri görünümünde yüklenen tüm orijinal CRM kayıt numaraları korunmalıdır.
+4. K4 — Gelecek dönem tatilleri --> Onaylıyorum. Şimdilik manuel veri ekleme. Tahmin modeli aşamasında değerlendir.
+5. K5 — Ham verilerin Git'e eklenmemesi --> Onaylıyorum. Ancak final teslim paketinin çalıştırılabilirliğini ayrıca kontrol edeceğiz. 
+6. Tüm bu K serisini bitir ve bir commit mesajı at repoya branch açmana gerek yok, direk maine commit atabilirsin en sonda commite kadar yaptıklarını bana temizinden anlat hangi dosyada hangi bilgiler var ne yaptın neler kaldı.
+~~~~
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Inspect the 999 rows and price references
+
+**Claude (22:33):**
+
+K1 için kanıtlar netleşiyor. K2'de referans sağlam: aynı ürün, ay ve para biriminde tek bir satış fiyatı var. Şimdi kuralları koda yazıp raporları veriden üretiyorum.
+
+> Araç — Bash: Implement K2/K3 rules, generate reports, run tests
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Update docs, mask examples, stage and scan files
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Commit to main and verify
+
+**Claude (22:35):**
+
+K2–K5 tamamlandı ve `main`'e commit atıldı (`a4b4460`); K1 kararını sana bıraktım. 32 test geçiyor. **GitHub'a push etmedim**, commit şu an yalnızca bilgisayarında.
+
+## K1: `adet = 999` (karar senin)
+"Adet = 99" yazmıştın; 99 olan hiç kayıt yok, 999 olanları inceledim. Hiçbirinin iadesi yok, hiçbir kaydı silmedim veya değiştirmedim.
+
+| Sipariş | Tarih | Ürün / kategori | Müşteri / tip | Şube | Birim fiyat | Net (TL) |
+|---|---|---|---|---|---|---|
+| SP0012258 | 30.11.2023 | P0051 / Kozmetik | MUS-000015 Bireysel | SB02 | 279,90 | 279.620 |
+| SP0013902 | 08.01.2024 | P0020 / Ev & Yaşam | MUS-000004 Bireysel | SB01 | 569,90 | 569.330 |
+| SP0014129 | 14.01.2024 | P0052 / Kozmetik | MUS-000063 Bireysel | SB06 | 127,90 | 127.772 |
+| SP0019394 | 29.05.2024 | P0045 / Kozmetik | MUS-000076 Bireysel | SB08 | 1.165,90 | 1.164.734 |
+| SP0020107 | 13.06.2024 | P0068 / Spor | MUS-000774 Bireysel | SB07 | 2.368,90 | 2.129.878 |
+| SP0027310 | 23.11.2024 | P0054 / Kozmetik | Anonim | SB07 | 264,90 | 264.635 |
+| SP0029716 | 07.01.2025 | P0035 / Giyim | MUS-001352 Kurumsal | SB03 | 990,90 | 989.909 |
+| SP0032304 | 14.03.2025 | P0012 / Elektronik | Anonim | SB01 | 1.659,90 | 1.658.240 |
+| SP0036621 | 20.06.2025 | P0069 / Spor | MUS-000852 Bireysel | SB05 | 730,90 | 730.169 |
+| SP0036684 | 22.06.2025 | P0051 / Kozmetik | MUS-001916 Bireysel | SB06 | 459,90 | 459.440 |
+
+- **Hata lehine:** 16–998 arasında hiç adet yok. Bireysel, öğrenci ve anonim satışlar diğer tüm satırlarda en fazla 5; kurumsal en fazla 15.
+- **Kesin kanıt yok:** fiyat ve indirim normal. Stok veya fiş toplamı verisi olmadığı için gerçek adet bilinemiyor; bu yüzden düzeltme senaryosu üretmedim.
+- **Kurallar:** `BENIOKU.md` ve `STANDARTLAR.md` aykırı adet için bir şey söylemiyor.
+
+| Net satış (TL) | A: koru | B: karantina | Fark |
+|---|---|---|---|
+| 2023 | 66.092.025 | 65.812.404 | 279.620 |
+| 2024 | 110.554.561 | 106.298.212 | 4.256.349 |
+| 2025 (6 ay) | 69.153.616 | 65.315.857 | 3.837.758 |
+| **Toplam** | **245.800.201** | **237.426.473** | **8.373.728** |
+
+En çok Haziran 2024 (%22,8), Mart 2025 (%15,7) ve Mayıs 2024 (%14) etkileniyor. 30 ayın tamamı [K1 raporunda](docs/k1_adet_999.md). Bence kanıt karantinayı destekliyor.
+
+## Diğer kararlar
+- **K2:** 9 fiyatın 9'u aynı ürün, ay ve para birimindeki satış fiyatıyla doğrulandı. Ham fiyat, düzeltilmiş fiyat ve gerekçe ayrı tutuluyor.
+- **K3:** E-posta veya telefon artık tek başına yetmiyor. Ad, tip, doğum yılı, cinsiyet veya iletişim bilgisi çelişirse kayıtlar birleşmiyor. 51 kişinin hiçbirinde çelişki çıkmadı (1.998 tekil kişi), 2.049 kayıt numarasının tamamı korunuyor.
+- **K4, K5:** onayladığın gibi uygulandı.
+
+## Hangi dosyada ne var
+| Dosya | İçerik |
+|---|---|
+| [decisions.md](docs/decisions.md) | K1–K5 kararları; değiştirdiğin Claude önerileri (rapor için) |
+| [K1](docs/k1_adet_999.md), [K2](docs/k2_fiyat_duzeltme.md), [K3](docs/k3_musteri_eslestirme.md) | Kanıtlar, fiyat düzeltmeleri, 51 kişilik karşılaştırma ve eşleme tablosu tasarımı |
+| [data_quality.xlsx](docs/data_quality.xlsx) | 23 maddelik kalite tablosu ve temiz çıkan kontroller |
+| [data_dictionary.md](docs/data_dictionary.md), [architecture.md](docs/architecture.md) | Veri sözlüğü ve mimari |
+| [README.md](README.md), [CALISTIR.md](CALISTIR.md) | Proje durumu, çalıştırma adımları, teslim paketi denetim listesi |
+| `src/`, `tests/` | Okuma, temizleme kuralları, kalite kontrolleri, rapor üreticiler, testler |
+| `etl.py`, `tahmin.py`, `dashboard.py`, `sql/` | Henüz iskelet |
+
+Commit'e girmeyenler: ham veri, maskesiz müşteri eşleme CSV'si ve senin `PLAN.md` dosyan. Raporlarda e-posta ve telefonlar maskeli, ama müşteri adları görünüyor; push etmeden önce deponun herkese açık olup olmadığına bak. Commit mesajında Claude ortak yazar satırı var.
+
+## Kalanlar
+1. K1 kararı
+2. Yıldız şema (onayına sunacağım)
+3. ETL, kontrol görünümleri ve artımlı yükleme testleri
+4. Altı iş sorusu, tahmin modeli, dashboard
+5. Karar raporu, Claude konuşma kayıtları, teslim paketi denetimi
+
+K1 için hangisini seçiyorsun: A (koru) mı, B (karantina) mı?
+
+## Prompt 3 — 16.12.2026 22:43
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+K1 için B seçeneğini, yani karantinaya alma kararını onaylıyorum.
+999 adetli 10 kaydın karantinaya alınmasını, 16–998 aralığında hiçbir satış kaydı bulunmaması ve müşteri tiplerine göre normal satış miktarlarının çok daha düşük olması nedeniyle uygun buluyorum.
+Ancak aşağıdaki kurallara dikkat et:
+
+* Bu kayıtları fiziksel olarak silme.
+* Orijinal ham verileri değiştirme.
+* Karantina kayıtlarında tüm orijinal sütunları, kaynak dosyayı, kayıt kimliğini ve karantina gerekçesini sakla.
+* Karantinaya alınan kayıtları net satış hesaplamalarına, iş sorularına ve tahmin modeline dahil etme.
+* Kuralı merkezi ve yapılandırılabilir şekilde tasarla. Gerekirse karantina kararını daha sonra değiştirebilelim.
+* Yeni gelen verilerde benzer şüpheli miktarları tespit et. Ancak 15 adedin üzerindeki bütün satışları otomatik olarak hatalı kabul etme.
+* Satır mutabakatı oluştur: okunan kayıt, tekrarlı kayıt, karantina kaydı ve kabul edilen kayıt sayılarını açıklanabilir şekilde raporla.
+* Karantina öncesi ve sonrası aylık satış toplamlarını denetim amacıyla sakla.
+* Kararın otomatik değerlendirme üzerindeki belirsizliğini decisions.md dosyasında belirt.
+
+K2, K3, K4 ve K5 kararlarını da onaylıyorum.
+[yapıştırılan metin sonu]
+
+ Ek olarak her konuşmamızı kayıt altına alabilceiğin bir md dsoyasında tut sana nasıl bir pormpt verdiğimi en son çıkarmamız lazım attığım en baştan tüm promtları ve bundan sonrakileri ekle , bu işler bittikten sonra bir commit daha at ve ben en sonunda push atıp repoya yollucam.
+~~~~
+
+**Claude (22:44):**
+
+B onayını uyguluyorum: karantina kuralını yapılandırılabilir biçimde kuracağım, mutabakat ve denetim kayıtlarını üreteceğim, tüm promptlarını bir md dosyasında toplayıp commit atacağım.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Find this project's session transcripts and prompts
+
+> Araç — Bash: Look for earlier sessions about this assignment
+
+**Claude (22:44):**
+
+Bu projede tek bir oturum var, üç promptun da aslı kayıtlı; kelimesi kelimesine oradan alıyorum. Makinendeki diğer kayıtlar Okey projesine ait, onları dahil etmiyorum.
+
+> Araç — Bash: Write verbatim prompt log from transcript
+
+> Araç — Write: ~/.claude/projects/-Users-ibrahimberatgurses-Desktop-Anka-Perakende-A---/memory/prompt-kaydi-tut.md
+
+> Araç — Bash: Index the new memory note
+
+> Araç — Write: ~/.claude/projects/-Users-ibrahimberatgurses-Desktop-Anka-Perakende-A---/memory/prompt-kaydi-tut.md
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Implement quarantine rule, audit report and tests
+
+> Araç — Bash: Fix rounding and table escaping, rerun tests
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Commit quarantine work and verify state
+
+> Araç — Bash: Check how PLAN.md entered the commit
+
+**Claude (22:46):**
+
+K1 (B) uygulandı, tüm promptların kaydedildi ve ikinci commit atıldı (`a362942`). 37 test geçiyor; push sende.
+
+## K1 nasıl uygulandı
+- **Mutabakat:** 67.030 okunan = 958 tekrar + 10 karantina + 0 reddedilen + 66.062 kabul.
+- **Net satış:** karantina öncesi 245.800.201,22 TL, sonrası 237.426.473,33 TL (fark 8.373.727,89 TL).
+- **Kayıtlar:** hiçbiri silinmedi. 10 satır tüm orijinal sütunları, kaynak dosyası, satır numarası ve gerekçesiyle [mutabakat raporunda](docs/karantina_mutabakat.md).
+- **Kararı değiştirmek:** [kalite_kurallari.json](config/kalite_kurallari.json) içinde `"eylem": "kabul"` yapman yeterli; tek bir kayıt için ayrı karar da yazılabiliyor.
+- **Yeni veri:** yalnız `999` otomatik karantinaya gidiyor. Bireysel, öğrenci ve anonim için 5'in, kurumsal için 15'in üstü kabul edilip inceleme için işaretleniyor. Bu yüzden `9999` gibi yeni bir yer tutucu gelirse ciroya girer, sadece işaretlenir.
+- **Belirsizlik:** değerlendirici bu satırları sayıyorsa toplam yaklaşık %3,4 düşük çıkar (tolerans ±%1). Bunu [decisions.md](docs/decisions.md) dosyasına yazdım.
+
+Hesaplamaların tek giriş noktası artık yalnız kabul edilen satırları veriyor; iş soruları ve tahmin yazılırken bunu kullanacak. Karantina ve denetim tabloları ambara ETL aşamasında yazılacak.
+
+## Prompt kaydı
+[promptlar.md](outputs/ai_logs/promptlar.md) dosyasında bu projedeki üç promptun kelimesi kelimesine duruyor; yenilerini sonuna ekleyeceğim. İki eksik var:
+- `PLAN.md` dosyasını üreten konuşma kayıtlarda yok. Başka bir yerde yaptıysan o promptları elle ekle.
+- Ödev, yanıtlar dahil **tüm konuşmaları** istiyor; prompt listesi bunun yerine geçmez.
+
+## Push etmeden önce
+- **`PLAN.md` de commit'e girdi.** Commit'ten hemen önce zaten eklenmeye hazır (staged) durumdaydı; içeriği değişmemiş. Depoda istemiyorsan söyle, çıkarayım.
+- Raporlarda müşteri adları var (e-posta ve telefon maskeli). Deponun herkese açık olup olmadığına bak.
+
+```bash
+git push -u origin main
+```
+
+Aşama 2'ye, yani yıldız şema tasarımına geçeyim mi?
+
+## Prompt 4 — 16.12.2026 23:00
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+K1 karantina uygulamasını, satır mutabakatını ve veri temizleme kararlarını onaylıyorum. Aşama 1'i tamamlanmış kabul edebiliriz.
+Star Schema aşamasına geçmeden önce aşağıdaki noktaları dikkate al:
+
+1. Yeni verilerde 9999 veya benzeri aşırı yüksek adet değerlerinin yalnızca normal bir uyarı olarak kalması risklidir. Veri kalitesi mekanizmasında normal kabul, inceleme uyarısı ve kritik uyarı/karantina seviyelerini açıkça ayır. Kanıt olmadan yeni karantina eşikleri belirleme ve gerçek olabilecek toplu satışları otomatik olarak silme.
+2. Kritik aykırı değerlerin ETL denetim raporunda açıkça görünmesini sağla. Yeni kayıtların satış toplamlarına etkisini raporlayabilecek bir yapı tasarla.
+3. DuckDB boyutsal modelinde parasal alanlar için uygun hassasiyete sahip DECIMAL veri tiplerini değerlendir. FLOAT kaynaklı parasal hassasiyet problemlerinden kaçın. Yuvarlama kurallarını kaynak dokümanlarla uyumlu şekilde belgele.
+4. Prompt kayıtlarının yanında Claude'un cevaplarını da içeren tam konuşma kayıtlarını saklamamız gerekiyor. Yalnızca promptlar.md dosyası ödev gereksinimini karşılamıyor. Mevcut konuşmanın tamamını mümkünse orijinal biçimiyle dışa aktar. Erişemediğin konuşmaları uydurma veya yeniden oluşturma; eksikleri bana bildir.
+5. PLAN.md dosyası projeye ait olduğu sürece depoda kalabilir. GitHub'a henüz push yapma.
+[yapıştırılan metin sonu]
+
+ 
+6. hangi verileri temizledin hangileri kaldır bunları açıkla , buraya kadar yaptığın tüm gelişmleri bana özetle hangi klaösrde ne var bilgilendir
+7. ve bunla birlikte bir uygun commit at ben psuhu yaparım
+~~~~
+
+**Claude (23:01):**
+
+Aşama 1'i kapatıyorum. Sırayla: üç seviyeli uyarı ve etki raporu, para hassasiyetinin DuckDB'de sınanması, konuşma kaydının aslının dışa aktarılması, sonra commit. Push yapmayacağım.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Test DuckDB decimal and rounding behaviour
+
+> Araç — ToolSearch
+
+> Araç — mcp__ccd_session_mgmt__search_session_transcripts
+
+> Araç — mcp__ccd_session_mgmt__export_transcript
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Inspect the exported transcript zip
+
+> Araç — Bash: Write export tool and generate conversation logs
+
+> Araç — mcp__ccd_turn__update_plan
+
+**Claude (23:01):**
+
+Konuşma dökümü hazır. Şimdi üç uyarı seviyesini, etki raporunu ve para hassasiyeti belgesini ekliyorum.
+
+> Araç — Bash: Add three severity levels and impact reporting
+
+**Claude (23:02):**
+
+`9` adedi de "dokuz deseni" sayılıyordu, bu fazla agresif. Deseni en az iki haneye (99, 999, 9999) çekiyorum, ardından para hassasiyetini gerçek veride sınıyorum.
+
+> Araç — Bash: Fix pattern rule, add precision doc, run tests
+
+> Araç — Bash: Run tests, refresh logs, stage and scan

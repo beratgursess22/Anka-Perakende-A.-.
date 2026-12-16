@@ -13,6 +13,15 @@ Karar raporu için: yapay zekânın önerisi, alternatifler ve **grubun** nihai 
 | K4 | 2025 Tem–Eyl tatilleri yok | Ambara ekleme, modelde değerlendir | **Onaylandı** | Manuel veri eklenmedi | DQ-21 | |
 | K5 | Ham veri git'te olmasın | `.gitignore` | **Onaylandı**; teslim paketinin çalıştırılabilirliği ayrıca denetlenecek | `.gitignore`; denetim listesi `CALISTIR.md` | | |
 
+## Aşama 2 öncesi kurallar
+
+| No | Konu | Claude'un önerisi | Grubun yönlendirmesi | Sonuç |
+|---|---|---|---|---|
+| K6 | 9999 gibi yeni aşırı değerler | Yalnız inceleme işareti | Yetersiz bulundu; normal, inceleme, kritik seviyeleri ayrılsın; kanıtsız karantina eşiği olmasın | Üç seviye eklendi; kritik satır varsayılan olarak toplamda kalır ve açıkça raporlanır |
+| K7 | Parasal tipler | (FLOAT ile rapor) | DECIMAL değerlendirilsin, yuvarlama belgelensin | [para_hassasiyeti.md](para_hassasiyeti.md) |
+
+**Açık risk (K6):** değerlendirmede `9999` gibi bir satır gelirse, biri karar verene kadar toplama dahildir.
+
 ## K1'in otomatik değerlendirme üzerindeki belirsizliği
 
 Değerlendiricinin 999'lu satırları beklenen değerlere katıp katmadığı **bilinmiyor**. `BENIOKU.md` ve

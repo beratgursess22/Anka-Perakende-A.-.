@@ -1,5 +1,5 @@
 {
-  "surum": 1,
+  "surum": 2,
   "miktar": {
     "karantina": {
       "kural_id": "K1",
@@ -11,6 +11,13 @@
       "kural_id": "K1-INC",
       "aciklama": "Müşteri tipinde gözlenen en yüksek adedin üstü: kabul edilir, yalnız işaretlenir",
       "beklenen_en_yuksek": {"bireysel": 5, "ogrenci": 5, "anonim": 5, "kurumsal": 15}
+    },
+    "kritik": {
+      "kural_id": "K1-KRT",
+      "aciklama": "Aşırı adet: karantina eşiği değil, görünürlük eşiği",
+      "kat": 10,
+      "dokuz_deseni": true,
+      "eylem": "kabul"
     },
     "kayit_kararlari": []
   }

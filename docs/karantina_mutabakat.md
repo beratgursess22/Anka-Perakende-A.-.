@@ -11,7 +11,32 @@ Okunan 67030 = tekrar 958 + reddedildi 0 + karantina 10 + kabul 66062
 | satislar.csv | IADE | 3447 | 43 | 0 | 0 | 3404 |
 | satislar.csv | SATIS | 63583 | 915 | 0 | 10 | 62658 |
 
-İnceleme işareti alan kabul satırı: 0.
+## Uyarı seviyeleri (kabul edilen satırlar)
+
+normal: 66062 · inceleme: 0 · kritik: 0
+
+## Kritik uyarılar
+
+10 kritik satır; bunlardan **0 tanesi satış toplamlarına dahil** (net 0.00 TL).
+
+| kayit_kimligi | kaynak_dosya | adet | net_tl | durum | toplama_dahil | not |
+|---|---|---|---|---|---|---|
+| SP0012258\|2\|SATIS | satislar.csv | 999 | 279,620.10 | karantina | hayır | bireysel için adet 999 > 5 |
+| SP0013902\|1\|SATIS | satislar.csv | 999 | 569,330.10 | karantina | hayır | bireysel için adet 999 > 5 |
+| SP0014129\|3\|SATIS | satislar.csv | 999 | 127,772.10 | karantina | hayır | bireysel için adet 999 > 5 |
+| SP0019394\|4\|SATIS | satislar.csv | 999 | 1,164,734.10 | karantina | hayır | bireysel için adet 999 > 5 |
+| SP0020107\|1\|SATIS | satislar.csv | 999 | 2,129,877.99 | karantina | hayır | bireysel için adet 999 > 5 |
+| SP0027310\|1\|SATIS | satislar.csv | 999 | 264,635.10 | karantina | hayır | anonim için adet 999 > 5 |
+| SP0029716\|1\|SATIS | satislar.csv | 999 | 989,909.10 | karantina | hayır | kurumsal için adet 999 > 15 |
+| SP0032304\|1\|SATIS | satislar.csv | 999 | 1,658,240.10 | karantina | hayır | anonim için adet 999 > 5 |
+| SP0036621\|1\|SATIS | satislar.csv | 999 | 730,169.10 | karantina | hayır | bireysel için adet 999 > 5 |
+| SP0036684\|1\|SATIS | satislar.csv | 999 | 459,440.10 | karantina | hayır | bireysel için adet 999 > 5 |
+
+## Toplamlara etki (dosya başına)
+
+| kaynak_dosya | toplama_giren | bunun_kritik_kismi | karantinada |
+|---|---|---|---|
+| satislar.csv | 237,426,473.33 | 0.00 | 8,373,727.89 |
 
 ## Karantina kayıtları
 

@@ -49,11 +49,25 @@ flowchart LR
 | Hata günlüğü | `outputs/logs/` ve ambarda yükleme günlüğü |
 | `fact_tahmin` koruması | ETL bu tabloya hiç SQL göndermez; testle doğrulanacak |
 
+## Uyarı seviyeleri
+
+| Seviye | Koşul | Satır toplama girer mi |
+|---|---|---|
+| normal | adet ≤ tipte gözlenen en yüksek (bireysel, öğrenci, anonim 5; kurumsal 15) | Evet |
+| inceleme | sınırın üstü | Evet, işaretli |
+| kritik | sınırın 10 katından fazlası, sınırı aşan 99/999/9999 deseni, doğrulanamayan fiyat | Varsayılan evet; denetim raporunda ve konsolda uyarı |
+| karantina | yalnız listelenen değerler (999) | Hayır |
+
+10 kat ve desen kuralı veriden türetilmiş karantina eşiği değil, **görünürlük** eşiğidir;
+`config/kalite_kurallari.json` içinde değiştirilir. `kritik.eylem` `karantina` yapılırsa bu satırlar da
+dışarıda tutulur.
+
 ## Karantina ve denetim tabloları (ETL aşamasında ambara yazılacak)
 
 | Tablo | İçerik |
 |---|---|
 | `karantina` | 12 orijinal sütun, `kayit_kimligi`, `kaynak_dosya`, `kaynak_satir`, `kural_id`, `gerekce` |
+| `etl_etki` | Koşu, dosya ve ay başına önceki, eklenen, kritik eklenen, sonraki net satış (`audit.load_impact`) |
 | `etl_mutabakat` | Koşu ve dosya başına okunan, tekrar, reddedilen, karantina, kabul (artımlı koşuda ayrıca "zaten yüklü") |
 | `denetim_aylik` | Ay, karantina öncesi ve sonrası net satış |
 

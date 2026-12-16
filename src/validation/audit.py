@@ -3,12 +3,14 @@
 Kullanım: python -m src.validation.audit --girdi data/raw
 """
 import argparse
+import sys
 from pathlib import Path
 
 import pandas as pd
 
 from src.validation.dataset import Dataset, load_dataset
-from src.validation.quarantine import ACCEPTED, DUPLICATE, QUARANTINED, REJECTED
+from src.validation.quarantine import (ACCEPTED, CRITICAL, DUPLICATE, NORMAL, QUARANTINED,
+                                       REJECTED, WARNING)
 
 STATUSES = [DUPLICATE, REJECTED, QUARANTINED, ACCEPTED]
 
@@ -53,6 +55,52 @@ def monthly_audit(sales: pd.DataFrame) -> pd.DataFrame:
     return out.rename_axis("ay").reset_index()
 
 
+def critical_records(sales: pd.DataFrame) -> pd.DataFrame:
+    """Kritik uyarılı satırlar: toplamlara girip girmediği ve tutarı ile."""
+    rows = sales[sales["_seviye"] == CRITICAL]
+    return pd.DataFrame({
+        "kayit_kimligi": rows["siparis_no"] + "|" + rows["satir_no"] + "|" + rows["islem_tipi"],
+        "kaynak_dosya": rows["_kaynak_dosya"], "adet": rows["adet"],
+        "net_tl": rows["_net_duzeltilmis"], "durum": rows["_durum"],
+        "toplama_dahil": (rows["_durum"] == ACCEPTED).map({True: "EVET", False: "hayır"}),
+        "not": rows["_inceleme_notu"],
+    })
+
+
+def load_impact(previous: pd.Series, new_rows: pd.DataFrame) -> pd.DataFrame:
+    """Yeni satırların aylık toplama etkisi.
+
+    ``previous``: ay ("YYYY-MM") -> yükleme öncesi net satış. ``new_rows``: yalnız ilk kez
+    yüklenen, sınıflandırılmış satırlar. ETL bunu koşu ve dosya başına saklayacak.
+    """
+    month = new_rows["_zaman"].dt.strftime("%Y-%m")
+    kept = new_rows["_durum"] == ACCEPTED
+    critical = kept & (new_rows["_seviye"] == CRITICAL)
+    net = new_rows["_net_duzeltilmis"]
+    added = net[kept].groupby(month[kept]).sum()
+    out = pd.DataFrame({
+        "onceki": previous.reindex(added.index, fill_value=0.0),
+        "eklenen": added,
+        "kritik_eklenen": net[critical].groupby(month[critical]).sum().reindex(
+            added.index, fill_value=0.0),
+    })
+    out["sonraki"] = out["onceki"] + out["eklenen"]
+    return out.rename_axis("ay").reset_index()
+
+
+def file_impact(sales: pd.DataFrame) -> pd.DataFrame:
+    """Kaynak dosya başına toplama giren, kritik ve dışarıda tutulan tutarlar."""
+    net = sales["_net_duzeltilmis"]
+    kept = sales["_durum"] == ACCEPTED
+    columns = {
+        "toplama_giren": net.where(kept, 0.0),
+        "bunun_kritik_kismi": net.where(kept & (sales["_seviye"] == CRITICAL), 0.0),
+        "karantinada": net.where(sales["_durum"] == QUARANTINED, 0.0),
+    }
+    return pd.DataFrame(columns).groupby(sales["_kaynak_dosya"]).sum().rename_axis(
+        "kaynak_dosya").reset_index()
+
+
 def _table(frame: pd.DataFrame) -> str:
     cell = lambda v: f"{v:,.2f}" if isinstance(v, float) else str(v).replace("|", "\\|")
     lines = ["| " + " | ".join(map(str, frame.columns)) + " |", "|" + "---|" * frame.shape[1]]
@@ -65,7 +113,9 @@ def report(data: Dataset) -> str:
     s = data.sales
     recon = reconciliation(s).rename(columns={"_kaynak_dosya": "kaynak_dosya"})
     totals = s["_durum"].value_counts()
-    flagged = int((s["_inceleme_notu"] != "").sum())
+    levels = s.loc[s["_durum"] == ACCEPTED, "_seviye"].value_counts()
+    critical = critical_records(s)
+    leaked = critical[critical["durum"] == ACCEPTED]
     monthly = monthly_audit(s)
     total = pd.DataFrame([["Toplam", monthly["once"].sum(), monthly["sonra"].sum(),
                            monthly["fark"].sum()]], columns=monthly.columns)
@@ -76,7 +126,15 @@ def report(data: Dataset) -> str:
         f"Okunan {len(s)} = tekrar {totals.get(DUPLICATE, 0)} + reddedildi {totals.get(REJECTED, 0)}"
         f" + karantina {totals.get(QUARANTINED, 0)} + kabul {totals.get(ACCEPTED, 0)}",
         _table(recon),
-        f"İnceleme işareti alan kabul satırı: {flagged}.",
+        "## Uyarı seviyeleri (kabul edilen satırlar)",
+        f"{NORMAL}: {levels.get(NORMAL, 0)} · {WARNING}: {levels.get(WARNING, 0)} · "
+        f"{CRITICAL}: {levels.get(CRITICAL, 0)}",
+        "## Kritik uyarılar",
+        f"{len(critical)} kritik satır; bunlardan **{len(leaked)} tanesi satış toplamlarına dahil** "
+        f"(net {leaked['net_tl'].sum():,.2f} TL).",
+        _table(critical),
+        "## Toplamlara etki (dosya başına)",
+        _table(file_impact(s)),
         "## Karantina kayıtları",
         _table(quarantine_records(s)),
         "## Aylık net satış: karantina öncesi ve sonrası (TL)",
@@ -99,6 +157,11 @@ def main() -> None:
     (args.cikti / "karantina_mutabakat.md").write_text(report(data), encoding="utf-8")
     quarantine_records(data.sales).to_csv(
         args.red_klasoru / "karantina.csv", index=False, encoding="utf-8-sig")
+    leaked = critical_records(data.sales).query("durum == @ACCEPTED")
+    if len(leaked):
+        print(f"KRİTİK UYARI: {len(leaked)} satır toplamlara dahil, net "
+              f"{leaked['net_tl'].sum():,.2f} TL. Ayrıntı: {args.cikti / 'karantina_mutabakat.md'}",
+              file=sys.stderr)
     monthly_audit(data.sales).to_csv(
         args.disa_aktar / "denetim_aylik.csv", index=False, encoding="utf-8-sig",
         float_format="%.2f")

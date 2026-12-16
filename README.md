@@ -23,6 +23,7 @@ Veri tamamen sentetiktir.
 - [Veri sözlüğü](docs/data_dictionary.md)
 - [Veri kalitesi tablosu](docs/data_quality.xlsx)
 - [Karar kayıtları](docs/decisions.md)
+- [Parasal tipler ve yuvarlama](docs/para_hassasiyeti.md) · [Konuşma kayıtları](outputs/ai_logs/README.md)
 - [Karantina ve satır mutabakatı](docs/karantina_mutabakat.md)
 - [K1: adet 999](docs/k1_adet_999.md) · [K2: fiyat düzeltme](docs/k2_fiyat_duzeltme.md) · [K3: müşteri eşleştirme](docs/k3_musteri_eslestirme.md)
 

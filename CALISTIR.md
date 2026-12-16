@@ -33,6 +33,12 @@ python -m src.validation.audit --girdi data/raw
 Karantina kararını değiştirmek için `config/kalite_kurallari.json` düzenlenir. Teslim zip'inde
 `config/` klasörü bulunmalıdır.
 
+Claude konuşma kayıtlarını güncellemek:
+
+```bash
+python tools/konusma_aktar.py
+```
+
 Testler:
 
 ```bash
@@ -60,3 +66,4 @@ Ham veri ve ambar git dışında olduğu için zip, depodan değil hazırlanan k
 - [ ] Dolu DuckDB ambarı ve `cevaplar.json` pakette.
 - [ ] Testler geçti, dashboard açıldı.
 - [ ] `.venv`, `__pycache__` pakette yok.
+- [ ] `outputs/ai_logs/orijinal/` pakette (git'te yoktur).

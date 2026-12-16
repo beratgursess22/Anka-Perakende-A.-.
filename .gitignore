@@ -14,3 +14,6 @@ outputs/logs/*
 !**/.gitkeep
 *.duckdb
 *.duckdb.wal
+
+# Ham konuşma kayıtları: kişisel bilgi ve ham veri içerir; yalnız teslim zip'ine girer.
+outputs/ai_logs/orijinal/
