@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+~$*
+
+# Ham veri ve üretilen çıktılar depoya girmez (teslim zip'ine elle eklenir).
+data/raw/*
+data/warehouse/*
+data/exports/*
+data/rejected/*
+outputs/logs/*
+!**/.gitkeep
+*.duckdb
+*.duckdb.wal

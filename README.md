@@ -1,0 +1,31 @@
+# Anka Perakende BI Projesi (Grup 08)
+
+Yüksek lisans İş Zekâsı dersi final projesi: ham satış, CRM ve ana veriyi DuckDB veri ambarında
+toplayan, satış tahmini yapan ve Streamlit yönetim paneli sunan uçtan uca BI sistemi.
+Veri tamamen sentetiktir.
+
+## Durum
+
+| Aşama | İçerik | Durum |
+|---|---|---|
+| 1 | Mimari, veri keşfi, kalite analizi | Tamamlandı; K1 (`adet = 999`) kararı bekliyor |
+| 2 | Yıldız şema | Başlamadı |
+| 3 | ETL ve ambar | Başlamadı |
+| 4 | İş soruları | Başlamadı |
+| 5 | Tahmin | Başlamadı |
+| 6 | Dashboard | Başlamadı |
+| 7 | Karar raporu, teslim | Başlamadı |
+
+## Belgeler
+
+- [Çalıştırma](CALISTIR.md)
+- [Mimari](docs/architecture.md)
+- [Veri sözlüğü](docs/data_dictionary.md)
+- [Veri kalitesi tablosu](docs/data_quality.xlsx)
+- [Karar kayıtları](docs/decisions.md)
+- [K1: adet 999](docs/k1_adet_999.md) · [K2: fiyat düzeltme](docs/k2_fiyat_duzeltme.md) · [K3: müşteri eşleştirme](docs/k3_musteri_eslestirme.md)
+
+## Klasörler
+
+`src/` iş mantığı · `sql/` şema ve görünümler · `dashboard/` panel · `tests/` testler ·
+`data/` ham veri ve ambar (git dışı) · `outputs/` ekran görüntüleri, günlükler, AI kayıtları.

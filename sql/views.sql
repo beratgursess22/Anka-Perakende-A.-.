@@ -1,0 +1,6 @@
+-- Zorunlu kontrol görünümleri (Aşama 3):
+--   v_kontrol_aylik(ay DATE, net_satis)
+--   v_kontrol_sube_ay(ay DATE, sube_kodu, net_satis)
+--   v_kontrol_islem(ay DATE, islem_tipi, satir_sayisi)
+--   v_kontrol_urun(urun_kodu)
+--   v_kontrol_musteri(musteri_no INTEGER)

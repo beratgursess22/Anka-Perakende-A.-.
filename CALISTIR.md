@@ -1,0 +1,53 @@
+# Çalıştırma
+
+Python 3.12 ile sınandı. Komutlar proje kökünden verilir.
+
+## Kurulum
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+## Şu an çalışanlar (Aşama 1)
+
+Kalite tablosu ve veri sözlüğünü yeniden üretmek:
+
+```bash
+python -m src.validation.report --girdi data/raw --cikti docs
+```
+
+K1–K3 karar raporları (maskesiz müşteri eşleme tablosu `data/exports/` altına yazılır):
+
+```bash
+python -m src.validation.decision_reports --girdi data/raw
+```
+
+Testler:
+
+```bash
+python -m pytest
+```
+
+`data/raw` git deposunda yoktur; `grup_08.zip` içindeki dosyaları bu klasöre kopyalayın.
+Ham veri yoksa gerçek veriye bağlı testler atlanır.
+
+## Henüz uygulanmayanlar
+
+Aşağıdaki komutlar argümanları kabul eder ama "uygulanmadı" iletisiyle çıkış kodu 1 döndürür:
+
+```bash
+python etl.py --girdi data/raw --ambar data/warehouse/anka.duckdb
+python tahmin.py --ambar data/warehouse/anka.duckdb
+```
+
+## Teslim paketi denetimi (son aşamada yapılacak)
+
+Ham veri ve ambar git dışında olduğu için zip, depodan değil hazırlanan klasörden alınmalıdır.
+
+- [ ] Zip boş bir klasöre açıldı, yeni bir sanal ortamda `pip install -r requirements.txt` çalıştı.
+- [ ] `etl.py` ve `tahmin.py` standart komutlarla hatasız bitti.
+- [ ] Dolu DuckDB ambarı ve `cevaplar.json` pakette.
+- [ ] Testler geçti, dashboard açıldı.
+- [ ] `.venv`, `__pycache__` pakette yok.

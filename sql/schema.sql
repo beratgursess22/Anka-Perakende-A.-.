@@ -1,0 +1,1 @@
+-- Yıldız şema tanımları. Tasarım Aşama 2'de onaylandıktan sonra yazılacak.
