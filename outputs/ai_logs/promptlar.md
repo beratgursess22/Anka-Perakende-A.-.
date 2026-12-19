@@ -433,3 +433,18 @@ Artık Aşama 1 ve Aşama 1.1'i tamamlanmış kabul ediyorum.
 ~~~~text
 İmzayı kaldır
 ~~~~
+
+## Prompt 9 — 19.12.2026 13:02
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Proje ZIP dosyasını bağımsız olarak incelettim. Veri temizleme fonksiyonlarının çıktıları doğrulandı: 66.062 kabul edilen satış ve iade satırı, 237.426.473,33 TL net satış, 1.998 tekil müşteri. Çalıştırılabilen 88 otomatik testin tamamı geçti.
+Ancak şu bulgular tespit edildi:
+
+1. ZIP içerisindeki satislar_cleaned.csv, musteriler_cleaned.csv ve resmi_tatiller_cleaned.csv dosyalarında CSV sütun yapısı bozulmuş. Mevcut export_cleaned modülünü kullanarak temiz çıktıların tamamını yeniden üret ve her satırın beklenen sütun sayısına sahip olduğunu doğrula. Ham dosyaları değiştirme.
+2. Sentetik verilerle yapılan ek testlerde satışsız iade, satılan adedi aşan tek iade, bilinmeyen müşteri, negatif veya sıfır adet, %100'ü aşan indirim ve geçersiz işlem tipi kabul ediliyor.
+
+Bu doğrulama eksiklerini ETL aşamasında giderilecek görevler olarak kaydet. Özellikle yeni iadelerde veri ambarındaki geçmiş satışları dikkate al ve eksik referansları anonim satışlarla karıştırma. İlgili otomatik testleri ETL aşamasında ekle.
+Veri temizleme aşamasını yeniden açma ve gereksiz mimari değişiklik yapma.
+[yapıştırılan metin sonu]
+~~~~

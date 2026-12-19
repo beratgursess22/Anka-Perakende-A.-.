@@ -78,6 +78,23 @@ bu bağlantı henüz yazılmadı.
 - Gerekli testler: aynı klasörü iki kez yükleme; alfabetik olarak önce gelen yeni dosyanın geçmişi
   değiştirmemesi; ikinci kısmi iadenin eklenmesi.
 
+## ETL aşamasında giderilecek doğrulama görevleri
+
+Bağımsız incelemede bildirildi ve sentetik veriyle doğrulandı (19.12.2026): aşağıdaki satırlar bugün
+**kabul** ediliyor. Mevcut ham veride bilinen toplamları değiştirmiyorlar; yeni dosyalarda değiştirebilirler.
+Her görevin otomatik testi ETL aşamasında eklenecek.
+
+| No | Açık | ETL'de beklenen davranış |
+|---|---|---|
+| E1 | Satışı bulunmayan iade | Satış yeni dosyalarda **ve ambardaki geçmişte** aranır; yoksa satır saklanır, satış gelince yeniden işlenir |
+| E2 | Tek başına satılan adedi aşan iade | Sınır ilk iadeye de uygulanır; ambardaki satış ve önceki iadeler toplama katılır |
+| E3 | CRM'de olmayan müşteri numarası | `ANONIM` ile karıştırılmaz; eksik referans olarak işaretlenir, müşteri gelince yeniden bağlanır |
+| E4 | Sıfır ya da negatif adet | Reddedilir ve gerekçesiyle saklanır |
+| E5 | İndirim oranı 0–1 aralığı dışında | Reddedilir ve gerekçesiyle saklanır |
+| E6 | `SATIS` / `IADE` dışındaki işlem tipi | Reddedilir; bugün temizlemede iade gibi eksi tutarla hesaplanıyor |
+
+E3'te satırın ciroya girip girmeyeceği (reddet mi, işaretleyip say mı) ETL aşamasında karara bağlanacak.
+
 ## Uyarı seviyeleri
 
 | Seviye | Koşul | Satır toplama girer mi |

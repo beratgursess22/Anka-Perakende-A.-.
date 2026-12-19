@@ -18,6 +18,9 @@ Temizlenmiş denetim dosyaları (`data/cleaned/`, `data/rejected/`; git dışı)
 python -m src.validation.export_cleaned --girdi data/raw
 ```
 
+CSV dosyalarını ve `data/raw` içindekileri Excel'de açıp **kaydetmeyin**: Türkçe bölge ayarında sütun yapısı
+ve satırlar bozulur.
+
 Kalite tablosu ve veri sözlüğünü yeniden üretmek (test sonuçları için testleri de çalıştırır):
 
 ```bash
