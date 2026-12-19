@@ -30,7 +30,7 @@ DATE_ONLY = {"iso", "noktali", "turkce_ay"}
 MINUTE = "noktali_saatli"
 
 
-def _same_time(a: dict, b: dict) -> bool:
+def same_time(a: dict, b: dict) -> bool:
     """İki yazımın ortak hassasiyetinde karşılaştırır; saat yoksa gün yeterlidir."""
     x, y = a["_zaman"], b["_zaman"]
     if pd.isna(x) or pd.isna(y):
@@ -72,11 +72,11 @@ def mark_repeats(sales: pd.DataFrame) -> pd.DataFrame:
     for (_, _, kind), group in rest.groupby(KEY, sort=False):
         kept: list[tuple] = []
         for index, row in zip(group.index, group.to_dict("records")):
-            same = next((i for i, k in kept if _same_content(row, k) and _same_time(row, k)), None)
+            same = next((i for i, k in kept if _same_content(row, k) and same_time(row, k)), None)
             if same is not None:
                 out.at[index, "tekrar"], out.at[index, "eslesen"] = True, same
                 continue
-            clash = next((i for i, k in kept if kind != "IADE" or _same_time(row, k)), None)
+            clash = next((i for i, k in kept if kind != "IADE" or same_time(row, k)), None)
             if clash is not None:
                 out.at[index, "cakisma"] = "Aynı işlem kimliği, farklı içerik"
                 out.at[index, "eslesen"] = clash

@@ -8,6 +8,7 @@ import pytest
 
 import etl
 from src.load import pipeline
+from src.load.corrections import close_rejected, decide_conflict
 from src.load.pipeline import run_etl, verify
 from tests.test_etl import Project, line, person
 
@@ -297,3 +298,92 @@ def test_july_files_on_a_temporary_copy_of_real_data(tmp_path):
         rows + 1, total + Decimal("125.50"))
     assert con.execute("SELECT * FROM v_kontrol_aylik WHERE ay < '2025-07-01' ORDER BY ay").fetchall() == monthly
     con.close()
+
+
+# --- Onaylı düzeltmede bağlı iadeler ---
+
+@pytest.mark.parametrize("change,rule", [
+    ({"price": "50.00"}, "E9"),
+    ({"customer": "1"}, "E8"),
+    ({"when": "2025-07-09 10:00:00"}, "E7"),
+    ({"currency": "USD"}, "E10"),
+])
+def test_approved_sale_correction_rolls_back_when_it_breaks_a_return(project, change, rule):
+    project.csv("doviz_kurlari_2025_07.csv", "donem,usd_try_ortalama", ["2025-07,41.0000"])
+    project.sales([returning()], "satislar_2025_07.csv")
+    project.run()
+    values = {"order": "H2", "customer": "2", "price": "200.00", "when": "2025-06-10 11:00:00"}
+    project.sales([line(**{**values, **change})], "satislar_duzeltme.csv")
+    project.run()
+    before = project.query("SELECT * FROM fact_satis ORDER BY satis_key")
+    with pytest.raises(ValueError, match=rule):
+        decide_conflict(project.db, 1, True, "kaynakta görüldü")
+    assert project.query("SELECT * FROM fact_satis ORDER BY satis_key") == before
+    assert project.query("SELECT durum FROM etl_cakisma") == [("bekliyor",)]
+    assert project.query("SELECT count(*) FROM etl_duzeltme WHERE kural_id = 'K12'") == [(0,)]
+
+
+def test_approved_correction_that_keeps_returns_valid_is_applied(project):
+    project.sales([returning()], "satislar_2025_07.csv")
+    project.run()
+    project.sales([line("H2", customer="2", price="250.00", when="2025-06-10 11:00:00")],
+                  "satislar_duzeltme.csv")
+    project.run()
+    decide_conflict(project.db, 1, True, "fatura görüldü")
+    assert project.query("SELECT birim_fiyat FROM fact_satis WHERE siparis_no = 'H2' "
+                         "AND islem_tipi = 'SATIS'") == [(Decimal("250.00"),)]
+
+
+# --- Düzeltilmiş kayıt yeni dosyayla gelir, hatalı satır eskisinde durur ---
+
+def pending(p):
+    return p.query("SELECT siparis_no, kural_id, cozum_durumu FROM etl_red ORDER BY red_key")
+
+
+@pytest.mark.parametrize("bad,good,rule", [
+    (returning(price="300.00"), returning(), "E9"),
+    (returning(customer="1"), returning(), "E8"),
+    (returning(qty=5), returning(), "E2"),
+    (line("T2", qty=0, when="2025-07-03 10:00:00"), line("T2", when="2025-07-03 10:00:00"), "E4"),
+    (line("T2", discount="2", when="2025-07-03 10:00:00"), line("T2", when="2025-07-03 10:00:00"), "E5"),
+    (line("T2", qty=999, when="2025-07-03 10:00:00"), line("T2", when="2025-07-03 10:00:00"), "K1"),
+])
+@pytest.mark.parametrize("same_run", [False, True])
+def test_corrected_row_in_a_new_file_loads_and_closes_the_old_record(project, bad, good, rule, same_run):
+    project.sales([bad], "satislar_2025_07.csv")
+    if not same_run:
+        assert project.run().added_rows == 0
+    project.sales([good], "satislar_duzeltme.csv")
+    assert project.run().added_rows == 1
+    order = good.split(",")[0]
+    assert pending(project) == [(order, rule, "kapatildi")]
+    state = project.state()
+    summary = project.run()
+    assert summary.added_rows == 0 and project.state() == state
+    assert project.query("SELECT count(*) FROM etl_cakisma") == [(0,)]
+    assert project.query("SELECT count(*) FROM etl_duzeltme WHERE kural_id = 'K20'") == [(1,)]
+
+
+def test_corrected_quarantined_sale_releases_its_return(project):
+    project.sales([line("T2", qty=999, when="2025-07-03 10:00:00"),
+                   line("T2", kind="IADE", when="2025-07-04 10:00:00")], "satislar_2025_07.csv")
+    project.run()
+    project.sales([line("T2", qty=2, when="2025-07-03 10:00:00")], "satislar_duzeltme.csv")
+    assert project.run().added_rows == 2
+    assert {r[2] for r in pending(project)} <= {"kapatildi", "yuklendi"}
+    assert project.run().added_rows == 0
+
+
+def test_different_partial_returns_are_not_merged(project):
+    held = line("H1", kind="IADE", qty=9, when="2025-07-04 09:00:00")
+    project.sales([held], "satislar_2025_07.csv")
+    project.run()
+    project.sales([line("H1", kind="IADE", qty=2, when="2025-07-05 09:00:00"),
+                   line("H1", kind="IADE", qty=2, when="2025-07-06 09:00:00")], "satislar_duzeltme.csv")
+    assert project.run().added_rows == 2
+    assert pending(project) == [("H1", "E2", "bekliyor")]  # başka zamanlı iade: açık kalır
+    close_rejected(project.db, 1, "kasa fişiyle düzeltildiği doğrulandı")
+    assert pending(project) == [("H1", "E2", "kapatildi")]
+    assert project.query("SELECT sum(adet) FROM fact_satis WHERE islem_tipi = 'IADE'") == [(4,)]
+    with pytest.raises(ValueError):
+        close_rejected(project.db, 1, "tekrar")

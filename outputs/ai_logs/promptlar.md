@@ -815,3 +815,30 @@ README.md, CALISTIR.md, architecture.md, decisions.md ve konuşma kayıtlarını
 Bu aşama tamamlandığında commit at ancak push yapma. Henüz tahmin modeli ve dashboard geliştirmesine başlama. Test sonuçlarını, düzeltilen sorunları ve kalan riskleri raporla.
 [yapıştırılan metin sonu]
 ~~~~
+
+## Prompt 14 — 19.12.2026 14:04
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 3'ün bağımsız denetimi tamamlandı. 195 testin tamamı geçti. Gerçek veri sonuçları, ham dosyalar ve artımlı yükleme doğrulandı.
+Aşama 3'ü kapatmadan önce aşağıdaki iki hatayı gider:
+
+1. Onaylı satış düzeltmelerinde bağlı iadeleri E7–E10 kurallarına göre yeniden doğrula. İhlal oluşursa transaction rollback edilmeli.
+2. Eski hatalı kayıt orijinal CSV'de dururken düzeltilmiş kayıt yeni bir CSV ile geldiğinde yüklenebilmesini sağla. Farklı geçerli kısmi iadelerin yanlışlıkla birleştirilmemesine dikkat et.
+3. Doğrulanarak düzeltilen ret kayıtlarının çözüm durumunu güncelle, geçmiş denetim kayıtlarını silme.
+4. Bu senaryolar için regresyon testleri ekle ve gerçek veri sonuçlarının değişmediğini doğrula.
+
+Ardından Aşama 4'e geç:
+
+* BENIOKU.md ve STANDARTLAR.md dosyalarındaki altı iş sorusunu esas al.
+* Mevcut SQL sorgularını gerçek DuckDB ambarında doğrula.
+* cevaplar_sablon.json yapısına birebir uygun cevaplar.json dosyasını otomatik üret.
+* S2'de yüzde artışını esas al; TL bazındaki alternatif sonucu belgede göster.
+* Hesaplama yöntemlerini, filtreleri ve sonuçları docs/is_sorulari.md dosyasına kaydet.
+* JSON, gelecekteki dashboard ve final raporunun aynı hesaplama kaynağını kullanmasını sağla.
+* Sonuçları elle sabitleme.
+* Testleri çalıştır, konuşma kayıtlarını güncelle ve imzasız commit oluştur. Push yapma.
+
+Bu aşamada tahmin modeline veya dashboard geliştirmeye başlama. Aşama 4 sonunda sonuçları ve kalan riskleri onayıma sun.
+[yapıştırılan metin sonu]
+~~~~

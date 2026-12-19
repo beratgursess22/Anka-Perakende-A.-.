@@ -6,7 +6,8 @@ import pandas as pd
 
 from src.load.state import digest
 from src.transform import cleaning
-from src.transform.identity import DATE_ONLY, RAW_COLUMNS
+from src.transform.identity import DATE_ONLY, RAW_COLUMNS, same_time
+from src.transform.normalize import parse_date
 from src.validation.dataset import Dataset
 from src.validation.quarantine import (ACCEPTED, CONFLICT, DUPLICATE, LINKED_RULE, NORMAL,
                                        QUARANTINED, REJECTED)
@@ -46,7 +47,7 @@ def settle(con, data: Dataset) -> pd.DataFrame:
     # Satışı daha önce karantinaya alınmış iade de karantinadır.
     held = {(o, l) for o, l in con.execute(
         "SELECT siparis_no, satir_no FROM etl_red WHERE durum = 'karantina' "
-        "AND islem_tipi = 'SATIS'").fetchall()}
+        "AND islem_tipi = 'SATIS' AND cozum_durumu = 'bekliyor'").fetchall()}
     linked = pd.Series([k in held for k in zip(new["siparis_no"], new["satir_no"])], index=new.index)
     linked &= (new["_durum"] == REJECTED) & (new["_kural_id"] == "E1")
     new.loc[linked, ["_durum", "_kural_id", "_gerekce"]] = [
@@ -68,6 +69,15 @@ def settle(con, data: Dataset) -> pd.DataFrame:
         "JOIN fact_satis f USING (satis_key) WHERE c.durum = 'uygulandi'").fetchall()}
     old = (new["_durum"] == CONFLICT) & new["_ozet"].isin(replaced)
     new.loc[old, "_durum"] = DUPLICATE
+
+    # Daha önce reddedilmiş ham satır, düzeltilmişi yüklendikten sonra yeniden okunursa
+    # yeni bir çakışma değil, yine aynı ret kaydıdır.
+    recorded = {r[0]: r[1:] for r in con.execute(
+        "SELECT icerik_ozeti, durum, kural_id, gerekce FROM etl_red").fetchall()}
+    for index in new.index[(new["_durum"] == CONFLICT) & new["_ham_ozet"].isna()]:
+        found = recorded.get(digest(new.at[index, "_ham"]))
+        if found:
+            new.loc[index, ["_durum", "_kural_id", "_gerekce"]] = list(found)
     return new
 
 
@@ -130,7 +140,7 @@ def _insert_missing(con, table: str, frame: pd.DataFrame, key: list[str]) -> Non
     con.unregister("stg")
 
 
-def store_rejected(con, new: pd.DataFrame) -> None:
+def store_rejected(con, run: int, new: pd.DataFrame) -> None:
     """Karantina ve ret satırlarını ham hâliyle saklar; bekleyenlerin sonucunu günceller."""
     original = pd.DataFrame(new["_ham"].tolist(), columns=RAW_COLUMNS, index=new.index)
     raw = pd.Series([digest(v) for v in new["_ham"]], index=new.index, dtype=object)
@@ -150,10 +160,43 @@ def store_rejected(con, new: pd.DataFrame) -> None:
             con.execute("UPDATE etl_red SET cozum_durumu = ?, cozum_zamani = current_timestamp "
                         "WHERE cozum_durumu = 'bekliyor' AND list_contains(?, icerik_ozeti)",
                         [state, hashes])
+    _close_corrected(con, run, new[new["_durum"] == ACCEPTED])
+
     for row in _records(new[waiting & (new["_durum"] == REJECTED)]):
         con.execute("UPDATE etl_red SET kural_id = ?, gerekce = ? WHERE icerik_ozeti = ? "
                     "AND (kural_id <> ? OR gerekce <> ?)",
                     [row._kural_id, row._gerekce, row._ham_ozet, row._kural_id, row._gerekce])
+
+
+def _close_corrected(con, run: int, accepted: pd.DataFrame) -> None:
+    """Aynı kimlikte geçerli kayıt yüklenince bekleyen ret/karantina kaydı kapatılır (silinmez).
+
+    Satışın kimliği sipariş ve satırdır. İadede zaman da aynı olmalıdır: farklı zamanlı iade
+    ayrı bir kısmi iade olabilir, o kayıt açık kalır (``tools/duzelt.py ret`` ile kapatılır).
+    """
+    if accepted.empty:
+        return
+    loaded: dict[tuple, list[dict]] = {}
+    for row in accepted.to_dict("records"):
+        loaded.setdefault((row["siparis_no"], int(row["satir_no"]), row["islem_tipi"]), []).append(row)
+    pending = con.execute("SELECT red_key, siparis_no, satir_no, islem_tipi, tarih FROM etl_red "
+                          "WHERE cozum_durumu = 'bekliyor'").fetchall()
+    for key, order, line, kind, text in pending:
+        order, line, kind = (str(v or "").strip() for v in (order, line, kind))
+        if not line.isdigit():
+            continue
+        candidates = loaded.get((order, int(line), kind), [])
+        if kind == "IADE":
+            parsed = parse_date(text)
+            candidates = [c for c in candidates if parsed and same_time(
+                {"_zaman": parsed[0], "_bicim": parsed[1]}, c)]
+        if not candidates:
+            continue
+        con.execute("UPDATE etl_red SET cozum_durumu = 'kapatildi', "
+                    "cozum_zamani = current_timestamp WHERE red_key = ?", [key])
+        con.execute("INSERT INTO etl_duzeltme (calistirma_key, tablo, kayit_kimligi, alan, "
+                    "eski_deger, yeni_deger, kural_id) VALUES (?, 'etl_red', ?, 'cozum_durumu', "
+                    "'bekliyor', 'kapatildi', 'K20')", [run, str(key)])
 
 
 def store_conflicts(con, data: Dataset, new: pd.DataFrame) -> None:

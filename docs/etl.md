@@ -61,6 +61,14 @@ Herhangi bir adım hata verirse transaction geri alınır. Ambarda yalnız `duru
 Reddedilen satırlar `etl_red`de ham hâliyle durur. `cozum_durumu`: `bekliyor`, `yuklendi`, `kapatildi`.
 Bekleyen satır, dosyası klasörden kaldırılmış olsa da sonraki koşularda yeniden değerlendirilir.
 
+## Düzeltilmiş kayıtlar (K20)
+
+Reddedilen ya da karantinadaki satır, sonraki dosyada gelen düzeltilmiş kaydı engellemez. Düzeltilmiş
+kayıt yüklenince eski ret kaydı `kapatildi` olur ve `etl_duzeltme`ye yazılır. Satışta kimlik sipariş ve
+satırdır; iadede zaman da aynı olmalıdır. Ambardaki kabul edilmiş kayıtlar bundan etkilenmez (K12).
+Onaylı çakışma düzeltmesinde satışın tüm iadeleri E1, E2, E7–E10 için yeniden denetlenir; ihlalde
+transaction geri alınır.
+
 ## Kimlik ve değer standartlaştırma
 
 Müşteri no ve satır no karşılaştırmadan önce standartlaştırılır (`001` = `1`); ham değer `etl_red`de ve
@@ -115,10 +123,9 @@ Her değişikliğin eski ve yeni değeri `etl_duzeltme`de, gerekçesi `etl_uyari
 
 ## Bilinen sınırlamalar
 
-- Reddedilen hatalı satırın düzeltilmişi başka içerikle gelirse eski kayıt `bekliyor` olarak kalır.
+- Düzeltilmiş iade farklı tarih/saatle gelirse ayrı iade sayılır; eski kayıt elle kapatılır
+  (`python -m tools.duzelt ret --no <red_key> --ambar <db> --gerekce "..."`).
 - E7–E10 ile bekletilen iade için elle onay komutu yoktur.
-- Çakışma onayıyla bir satış değiştirilirse bağlı iadeler E7–E10 için yeniden denetlenmez
-  (adet ve ürün denetlenir).
 - Referans bekleyen satır, yalnız `etl_red`de saklanan 12 ham sütundan yeniden kurulur.
 - İade kimliği kaynakta olmadığından [karar kayıtlarındaki](decisions.md) sınırlamalar geçerlidir.
 - Şema sürüm geçişi yoktur: sütun ya da kısıt değişirse ambar yeniden kurulmalıdır.

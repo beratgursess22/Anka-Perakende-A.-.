@@ -27,6 +27,17 @@ Temmuz 2025 senaryo testleri (geçici ambarlarda çalışır, `data/warehouse` d
 python -m pytest tests/test_temmuz_2025.py
 ```
 
+## İş sorularının cevapları
+
+Ambar yüklendikten sonra:
+
+```bash
+python -m src.analytics.answers --ambar data/warehouse/anka.duckdb --duyarlilik data/raw
+```
+
+`cevaplar.json` ve `docs/is_sorulari.md` yeniden üretilir. `--duyarlilik` isteğe bağlıdır (karantina
+kararının etkisini geçici bir ambarda hesaplar). Elle düzenlemeyin.
+
 ## Denetim ve belge komutları
 
 Temizlenmiş denetim dosyaları (`data/cleaned/`, `data/rejected/`; git dışı):

@@ -12,7 +12,7 @@ Veri tamamen sentetiktir.
 | 1.1 | Veri temizleme ve doğrulama | Kapatıldı; E1–E6 Aşama 3'te giderildi |
 | 2 | Yıldız şema ([model](docs/data_model.md)) | Tamamlandı, onaylandı |
 | 3 | ETL ve ilk yükleme ([süreç](docs/etl.md)) | Onaylandı; denetim bulguları ve Temmuz 2025 testleri tamamlandı |
-| 4 | İş soruları | Başlamadı |
+| 4 | İş soruları ([yöntem ve sonuçlar](docs/is_sorulari.md), [cevaplar.json](cevaplar.json)) | Tamamlandı, onay bekliyor |
 | 5 | Tahmin | Başlamadı |
 | 6 | Dashboard | Başlamadı |
 | 7 | Karar raporu, teslim | Başlamadı |

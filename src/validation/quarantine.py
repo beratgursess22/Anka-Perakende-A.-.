@@ -78,7 +78,10 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict,
     mark(history, ACCEPTED, "", "")  # ambardaki kabul edilmiş kayıt yeniden yargılanmaz (K12)
 
     # Satışı karantinada olan iade tek başına ciroyu eksiye çekmesin.
-    held = set(line[(out["durum"] == QUARANTINED) & (sales["islem_tipi"] == "SATIS")])
+    sale_rows = sales["islem_tipi"] == "SATIS"
+    # Aynı satırın geçerli (düzeltilmiş) bir satışı varsa iadesi karantinaya bağlanmaz.
+    held = (set(line[(out["durum"] == QUARANTINED) & sale_rows])
+            - set(line[(out["durum"] == ACCEPTED) & sale_rows]))
     mark((out["durum"] == ACCEPTED) & (sales["islem_tipi"] == "IADE") & line.isin(held),
          QUARANTINED, LINKED_RULE, "Bağlı satış satırı karantinada")
 
@@ -128,6 +131,17 @@ def _check_returns(sales: pd.DataFrame, out: pd.DataFrame, history: pd.Series,
                 notes[index] = note
         returned[key] = returned.get(key, 0) + row["_adet"]
     return notes
+
+
+def return_violation(sale: dict, returns: list[dict], people: dict) -> tuple | None:
+    """Bir satışın iadelerini sırayla yeniden denetler; ilk ihlalin (kural, gerekçe) çiftini verir."""
+    already = 0
+    for row in returns:
+        reason, _ = _compare_return(row, sale, already, people)
+        if reason:
+            return reason
+        already += row["_adet"]
+    return None
 
 
 def _compare_return(row: dict, sale: dict | None, already: float,

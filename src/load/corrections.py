@@ -8,7 +8,10 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+import pandas as pd
+
 from src.load.pipeline import open_warehouse, verify
+from src.validation.quarantine import return_violation
 
 EDITABLE = {"tarih", "sube_kodu", "musteri_id", "urun_kodu", "adet", "birim_fiyat",
             "indirim_orani", "odeme_tipi", "para_birimi"}
@@ -124,12 +127,55 @@ def decide_conflict(warehouse: Path, conflict: int, approve: bool, reason: str) 
             if unknown:
                 raise ValueError(f"Bu alanlar güncellenemez: {sorted(unknown)}")
             changed = _apply(con, run, key, new, set(fields), identity)
+            _check_linked_returns(con, key)
         con.execute("UPDATE etl_cakisma SET durum = ?, karar_zamani = current_timestamp, "
                     "gerekce = gerekce || ' | Karar: ' || ? WHERE cakisma_key = ?",
                     ["uygulandi" if approve else "reddedildi", reason.strip(), conflict])
         return changed
 
     return _transaction(warehouse, "K12", reason, action)
+
+
+def _check_linked_returns(con, key: int) -> None:
+    """Düzeltilen satır satış da iade de olsa satışın tüm iadeleri E1, E2, E7-E10 için denetlenir.
+
+    İhlalde hata yükselir; transaction geri alınır.
+    """
+    sale_key = con.execute("SELECT coalesce(orijinal_satis_key, satis_key) FROM fact_satis "
+                           "WHERE satis_key = ?", [key]).fetchone()[0]
+    cursor = con.execute(
+        "SELECT islem_tipi, urun_key, adet, birim_fiyat, indirim_orani, para_birimi, islem_zamani, "
+        "saat_biliniyor, crm_musteri_no FROM fact_satis WHERE satis_key = ? OR orijinal_satis_key = ? "
+        "ORDER BY islem_zamani, satis_key", [sale_key, sale_key])
+    rows = []
+    for kind, product, quantity, price, discount, currency, moment, timed, customer in cursor.fetchall():
+        # Kaynak biçimi saklanmadığından saniyesi sıfır olan zaman dakika hassasiyetindedir.
+        form = "iso" if not timed else "noktali_saatli" if moment.second == 0 else "iso_saatli"
+        rows.append({"islem_tipi": kind, "urun_kodu": product, "_adet": quantity,
+                     "_fiyat": float(price), "_indirim": float(discount), "para_birimi": currency,
+                     "_zaman": pd.Timestamp(moment), "_bicim": form,
+                     "_musteri": "ANONIM" if customer is None else str(customer)})
+    people = {str(number): person for number, person in con.execute(
+        "SELECT musteri_no, musteri_key FROM musteri_esleme").fetchall()}
+    sale = next(r for r in rows if r["islem_tipi"] == "SATIS")
+    violation = return_violation(sale, [r for r in rows if r["islem_tipi"] == "IADE"], people)
+    if violation:
+        raise ValueError(f"Düzeltme bağlı iadeyle çelişiyor ({violation[0]}): {violation[1]}")
+
+
+def close_rejected(warehouse: Path, record: int, reason: str) -> None:
+    """Düzeltildiği elle doğrulanan ret/karantina kaydını kapatır; kayıt silinmez."""
+    def action(con, run):
+        updated = con.execute(
+            "UPDATE etl_red SET cozum_durumu = 'kapatildi', cozum_zamani = current_timestamp "
+            "WHERE red_key = ? AND cozum_durumu = 'bekliyor' RETURNING red_key", [record]).fetchall()
+        if not updated:
+            raise ValueError(f"Bekleyen ret kaydı yok: {record}")
+        con.execute("INSERT INTO etl_duzeltme (calistirma_key, tablo, kayit_kimligi, alan, "
+                    "eski_deger, yeni_deger, kural_id) VALUES (?, 'etl_red', ?, 'cozum_durumu', "
+                    "'bekliyor', 'kapatildi', 'K20')", [run, str(record)])
+
+    _transaction(warehouse, "K20", reason, action)
 
 
 def _one(con, sql: str, value, message: str):

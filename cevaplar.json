@@ -1,0 +1,24 @@
+{
+  "grup": 8,
+  "s1": {
+    "sube_kodu": "SB07",
+    "net_satis_tl": 22962017.43
+  },
+  "s2": {
+    "kategori": "Giyim",
+    "artis_yuzde": 84.05
+  },
+  "s3": {
+    "ortalama_siparis_tl": 4131.46
+  },
+  "s4": {
+    "kategori": "Giyim",
+    "iade_orani_yuzde": 10.17
+  },
+  "s5": {
+    "fark_yuzde": -9.17
+  },
+  "s6": {
+    "tekil_musteri": 1721
+  }
+}

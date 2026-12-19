@@ -72,7 +72,7 @@ def test_q3_average_student_order_counts_orders_not_lines():
     key = sale(con, order="B", price="100.00")
     sale(con, order="B", kind="IADE", price="100.00", original=key)  # iade ortalamaya girmez
     sale(con, order="C", price="999.00", customer=2, crm=20)
-    assert rows(con, QUERIES["s3"]) == [(200.0,)]
+    assert rows(con, QUERIES["s3"]) == [(200.0, 2)]  # (300 + 100) / 2 sipariş
 
 
 def test_q4_return_ratio_uses_sales_and_returns_separately():
@@ -90,7 +90,7 @@ def test_q5_holiday_difference_counts_days_without_sales():
                 "WHERE tarih IN ('2024-01-01', '2024-04-23')")
     sale(con, order="A", day="2024-01-01", price="730.00")  # ikinci tatil günü satışsız
     sale(con, order="B", day="2024-02-01", price="364.00")  # 364 normal gün -> ortalama 1
-    assert rows(con, QUERIES["s5"]) == [(36400.0,)]
+    assert rows(con, QUERIES["s5"])[0][0] == 36400.0
 
 
 def test_q6_counts_only_verified_people_and_merges_records():

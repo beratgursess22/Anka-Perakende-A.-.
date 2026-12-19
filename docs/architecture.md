@@ -30,7 +30,7 @@ flowchart LR
 | `src/transform` | Tarih, şube, metin, iletişim normalizasyonu; kişi eşleme | Ambara yazma | Saf fonksiyonlar hazır |
 | `src/validation` | Kalite kontrolleri, profil, raporlar; ileride yükleme öncesi kurallar | Veriyi sessizce düzeltme | Keşif kısmı hazır |
 | `src/load` | Artımlı, idempotent yükleme; referans bütünlüğü | Temizleme kuralı tanımlama | Hazır |
-| `src/analytics` | Altı iş sorusu, `cevaplar.json` | Sayıları elle yazma | Aşama 4 |
+| `src/analytics` | Altı iş sorusu, `cevaplar.json` | Sayıları elle yazma | Hazır |
 | `src/forecasting` | Modeller, geçmiş dönem testi | ETL | Aşama 5 |
 | `dashboard/` | Ambarı salt okunur sorgulayan sayfalar | Hesap mantığını kopyalama | Aşama 6 |
 | `sql/` | Şema, tahmin şeması, kontrol görünümleri, iş sorusu sorguları | | Hazır (Aşama 2) |

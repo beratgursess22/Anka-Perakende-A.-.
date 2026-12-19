@@ -82,7 +82,7 @@ def _load(con, input_dir: Path, run: int, rules_path: Path | None) -> Summary:
 
     new = facts.settle(con, data)
     clean = facts.insert_facts(con, data, new)
-    facts.store_rejected(con, new)
+    facts.store_rejected(con, run, new)
     facts.store_conflicts(con, data, new)
     facts.store_changes(con, run, new, clean)
     sale_files = {p.name: file_keys[p.name] for p in files["satislar"]}

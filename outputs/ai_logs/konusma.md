@@ -1789,3 +1789,87 @@ Düzeltmeler tamam, mevcut 156 test geçiyor. Şimdi Temmuz 2025 senaryo testler
 > Araç — mcp__ccd_turn__update_plan
 
 > Araç — Bash: Update docs, logs, stage and scan
+
+> Araç — Bash: Commit the audit fixes
+
+**Claude (13:55):**
+
+Denetimde bildirdiğin sorunların hepsini düzelttim ve Temmuz 2025 senaryo testlerini geçici ambarlarda koştum. 195 testin tamamı geçti (eski 156 ve yeni 39). Commit `6242988` atıldı, push yapmadım.
+
+**Gerçek veri:** sonuçlar değişmedi. 66.062 fact satırı, 237.426.473,33 TL, 958 tekrar, 10 karantina; CRM, ürün, şube, tatil ve kur sayıları da aynı. Mevcut ambarla sıfırdan kurulan ambarın fact içeriği birebir aynı çıktı. Gerçek ambara sentetik veri girmedi.
+
+**Düzeltilenler**
+- **İade:** satıştan önceki, başka müşteriye ait, yüksek tutarlı ya da farklı para birimli iade artık reddedilip değiştirilmeden saklanıyor (E7–E10).
+- **İncelemeye alınanlar:** düşük tutarlı ve yalnız bir tarafı anonim iadeler yükleniyor ve işaretleniyor. Bu ayrım benim kararım.
+- **Kimlik:** `001` ile `1` artık aynı; ham değer saklanıyor.
+- **Geçersiz sayılar:** `inf`, `NaN` ve sınır aşımları yüklemeyi durdurmuyor.
+- **Hassasiyet:** görünümler 4 hane veriyor; aylık ve şube-ay toplamları artık tam 237.426.473,33. Sütun adları aynı; bir testteki sütun tipi beklentisini buna göre güncelledim.
+- **Hata mesajı:** commit sonrası çıktı hatası artık "veri yazıldı" diyor (çıkış kodu 2).
+
+**Testlerin ayrıca ortaya çıkardığı sorunlar (düzeltildi)**
+- CSV'de fazla alanlı tek bir satır (tırnaksız `1,5` gibi) bütün yüklemeyi durduruyordu.
+- Bekleyen hatalı bir kayıt, düzeltilmişini "çakışma" diye engelliyordu.
+- `musteriler-guncel.jsonl` gibi bir güncelleme, ada göre sıralama yüzünden eski dosyaya yeniliyordu.
+
+**K14:** iki sonucun da doğru olduğunu ambarda doğruladım ve karar kayıtlarına ekledim. TL artışında Elektronik (954.522,445 TL), yüzde artışında Giyim (%84,05) önde; yorum şimdilik yüzde. Kırtasiye %83,89 ile Giyim'in yalnız 0,17 puan gerisinde, yani bu cevap kural değişikliklerine duyarlı.
+
+**Kalan riskler**
+- İade kuralları yalnız sentetik ihlallerle sınandı; hocanın yeni verisinde meşru bir iade de reddedilebilir. Kayıt silinmez, ama elle onaylama komutu yok.
+- Çakışma onayıyla bir satışın fiyatı ya da müşterisi değiştirilirse bağlı iadeler yeniden denetlenmiyor.
+- Hatalı satırın düzeltilmişi gelse de eski ret kaydı "bekliyor" olarak kalıyor.
+- İki ek referans dosyası aynı kaydı farklı değerle getirirse ada göre sonraki geçerli oluyor; `_2025_07` gibi tarihli adlar güvenli.
+
+Aşama 3'ü kapatıp altı iş sorusunun cevaplarına (`cevaplar.json`) geçeyim mi?
+
+## Prompt 14 — 19.12.2026 14:04
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 3'ün bağımsız denetimi tamamlandı. 195 testin tamamı geçti. Gerçek veri sonuçları, ham dosyalar ve artımlı yükleme doğrulandı.
+Aşama 3'ü kapatmadan önce aşağıdaki iki hatayı gider:
+
+1. Onaylı satış düzeltmelerinde bağlı iadeleri E7–E10 kurallarına göre yeniden doğrula. İhlal oluşursa transaction rollback edilmeli.
+2. Eski hatalı kayıt orijinal CSV'de dururken düzeltilmiş kayıt yeni bir CSV ile geldiğinde yüklenebilmesini sağla. Farklı geçerli kısmi iadelerin yanlışlıkla birleştirilmemesine dikkat et.
+3. Doğrulanarak düzeltilen ret kayıtlarının çözüm durumunu güncelle, geçmiş denetim kayıtlarını silme.
+4. Bu senaryolar için regresyon testleri ekle ve gerçek veri sonuçlarının değişmediğini doğrula.
+
+Ardından Aşama 4'e geç:
+
+* BENIOKU.md ve STANDARTLAR.md dosyalarındaki altı iş sorusunu esas al.
+* Mevcut SQL sorgularını gerçek DuckDB ambarında doğrula.
+* cevaplar_sablon.json yapısına birebir uygun cevaplar.json dosyasını otomatik üret.
+* S2'de yüzde artışını esas al; TL bazındaki alternatif sonucu belgede göster.
+* Hesaplama yöntemlerini, filtreleri ve sonuçları docs/is_sorulari.md dosyasına kaydet.
+* JSON, gelecekteki dashboard ve final raporunun aynı hesaplama kaynağını kullanmasını sağla.
+* Sonuçları elle sabitleme.
+* Testleri çalıştır, konuşma kayıtlarını güncelle ve imzasız commit oluştur. Push yapma.
+
+Bu aşamada tahmin modeline veya dashboard geliştirmeye başlama. Aşama 4 sonunda sonuçları ve kalan riskleri onayıma sun.
+[yapıştırılan metin sonu]
+~~~~
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Read business questions, template and queries
+
+> Araç — Bash: Fix both bugs, add tests, run suites in parallel
+
+**Claude (14:07):**
+
+Her iki hata giderildi; 214 test geçiyor. Gerçek veriyi kontrol edip iş sorularına geçiyorum.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Verify real data and cross-check six answers
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Write answer generator and produce cevaplar.json
+
+**Claude (14:08):**
+
+Cevaplar üretildi. K1 (karantina) kararı S1, S4 ve S5'i etkiliyor; bunu raporda ayrıca belirteceğim. Şimdi testleri koşup belgeleri güncelliyorum.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Update docs, run tests, stage and scan

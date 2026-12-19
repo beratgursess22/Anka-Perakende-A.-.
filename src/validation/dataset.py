@@ -12,7 +12,7 @@ from src.transform.normalize import (match_key, normalize_branch, normalize_emai
                                      normalize_phone, parse_date)
 from src.transform.price_correction import correct_prices
 from src.validation.field_rules import field_errors
-from src.validation.quarantine import REJECTED, classify, load_rules
+from src.validation.quarantine import CONFLICT, QUARANTINED, REJECTED, classify, load_rules
 
 
 @dataclass
@@ -112,11 +112,9 @@ def load_dataset(input_dir: Path, rules_path: Path | None = None,
         (sales["para_birimi"] == "USD") & month.isin(rates["donem"]))
     errors = field_errors(sales)
     sales["_hata_kural"], sales["_hata"] = errors["kural"], errors["gerekce"]
-    _mark_identity(sales)
-    _correct(sales)
     people = dict(zip(customers["_no"].astype(str), customers["_kisi"]))
     types = dict(zip(customers["_no"].astype(str), customers["_segment"]))
-    status = classify(sales, types, load_rules(rules_path), people)
+    status = _resolve(sales, types, load_rules(rules_path), people)
     sales = sales.join(status.add_prefix("_"))
 
     return Dataset(files=files, sales=sales, customers=customers, products=products,
@@ -156,10 +154,28 @@ def _enrich_sales(sales: pd.DataFrame, branches: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def _mark_identity(sales: pd.DataFrame) -> None:
+def _resolve(sales: pd.DataFrame, types: dict, rules: dict, people: dict) -> pd.DataFrame:
+    """Reddedilen ya da karantinadaki bir satır, sonraki düzeltilmiş kaydı "çakışma" diye
+    engelleyemez: engelleyen satır kimlik karşılaştırmasından çıkarılıp yeniden sınıflandırılır.
+    Ambardaki kayıtlar her zaman yerinde kalır (K12).
+    """
+    excluded = pd.Series(False, index=sales.index)
+    while True:
+        _mark_identity(sales, excluded)
+        _correct(sales)
+        status = classify(sales, types, rules, people)
+        failed = status["durum"].isin([REJECTED, QUARANTINED]) & ~sales["_gecmis"] & ~excluded
+        blocking = set(sales.loc[status["durum"] == CONFLICT, "_eslesen"])
+        blockers = failed & sales.index.isin(list(blocking))
+        if not blockers.any():
+            return status
+        excluded |= blockers
+
+
+def _mark_identity(sales: pd.DataFrame, excluded: pd.Series) -> None:
     """Tekrar/çakışma yalnız geçerli satırlar arasında aranır; geçersiz satır "ilk kayıt" olamaz."""
     raw = [c for c in sales.columns if not c.startswith("_")]
-    valid = sales["_hata_kural"] == ""
+    valid = (sales["_hata_kural"] == "") & ~excluded
     repeats = mark_repeats(sales[valid])
     sales["_tekrar"] = False
     sales.loc[repeats.index, "_tekrar"] = repeats["tekrar"]
