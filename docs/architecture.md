@@ -1,6 +1,7 @@
 # Sistem Mimarisi
 
-Durum: Aşama 1. Yıldız şema ve ETL tasarımı henüz kesinleşmedi; aşağıdaki akış hedef mimaridir.
+Durum: Aşama 2 (yıldız şema) tamamlandı, onay bekliyor; ETL henüz yazılmadı. Aşağıdaki akış hedef mimaridir.
+Veri modeli: [data_model.md](data_model.md), [granularity.md](granularity.md).
 
 ## Veri akışı
 
@@ -32,7 +33,7 @@ flowchart LR
 | `src/analytics` | Altı iş sorusu, `cevaplar.json` | Sayıları elle yazma | Aşama 4 |
 | `src/forecasting` | Modeller, geçmiş dönem testi | ETL | Aşama 5 |
 | `dashboard/` | Ambarı salt okunur sorgulayan sayfalar | Hesap mantığını kopyalama | Aşama 6 |
-| `sql/` | Şema ve kontrol görünümleri | | Aşama 2–3 |
+| `sql/` | Şema, tahmin şeması, kontrol görünümleri, iş sorusu sorguları | | Hazır (Aşama 2) |
 
 ## ETL'nin karşılaması gereken gereksinimler (tasarım ilkeleri)
 
@@ -93,7 +94,7 @@ Her görevin otomatik testi ETL aşamasında eklenecek.
 | E5 | İndirim oranı 0–1 aralığı dışında | Reddedilir ve gerekçesiyle saklanır |
 | E6 | `SATIS` / `IADE` dışındaki işlem tipi | Reddedilir; bugün temizlemede iade gibi eksi tutarla hesaplanıyor |
 
-E3'te satırın ciroya girip girmeyeceği (reddet mi, işaretleyip say mı) ETL aşamasında karara bağlanacak.
+E3'te satır ciroya katılır ve işaretlenir (K13, onay bekliyor).
 
 ## Uyarı seviyeleri
 
@@ -108,18 +109,11 @@ E3'te satırın ciroya girip girmeyeceği (reddet mi, işaretleyip say mı) ETL 
 `config/kalite_kurallari.json` içinde değiştirilir. `kritik.eylem` `karantina` yapılırsa bu satırlar da
 dışarıda tutulur.
 
-## Karantina ve denetim tabloları (ETL aşamasında ambara yazılacak)
+## Karantina ve denetim tabloları
 
-| Tablo | İçerik |
-|---|---|
-| `karantina` | 12 orijinal sütun, `kayit_kimligi`, `kaynak_dosya`, `kaynak_satir`, `kural_id`, `gerekce` |
-| `etl_etki` | Koşu, dosya ve ay başına önceki, eklenen, kritik eklenen, sonraki net satış (`audit.load_impact`) |
-| `etl_mutabakat` | Koşu ve dosya başına okunan, tekrar, reddedilen, karantina, kabul (artımlı koşuda ayrıca "zaten yüklü") |
-| `denetim_aylik` | Ay, karantina öncesi ve sonrası net satış |
-
-Karantina satırları `fact_satis` tablosuna girmez; böylece kontrol görünümleri, iş soruları ve tahmin
-onları göremez. Ambar henüz kurulmadığı için kayıtlar şimdilik `data/rejected/karantina.csv` ve
-`data/exports/denetim_aylik.csv` dosyalarındadır.
+Ambar tabloları `sql/schema.sql` içindedir (`etl_red`, `etl_cakisma`, `etl_mutabakat`, `etl_duzeltme`,
+`etl_uyari`). Karantina satırları `fact_satis` tablosuna girmez; kontrol görünümleri, iş soruları ve tahmin
+onları göremez. ETL yazılana kadar kayıtlar `data/rejected/karantina.csv` dosyasındadır.
 
 ## Yeni veri geldiğinde dikkat edilecekler
 

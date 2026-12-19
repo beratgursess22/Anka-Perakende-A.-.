@@ -18,6 +18,12 @@ Temizlenmiş denetim dosyaları (`data/cleaned/`, `data/rejected/`; git dışı)
 python -m src.validation.export_cleaned --girdi data/raw
 ```
 
+Şema diyagramları ve sütun tabloları (şema değişince):
+
+```bash
+python tools/sema_belgele.py
+```
+
 CSV dosyalarını ve `data/raw` içindekileri Excel'de açıp **kaydetmeyin**: Türkçe bölge ayarında sütun yapısı
 ve satırlar bozulur.
 

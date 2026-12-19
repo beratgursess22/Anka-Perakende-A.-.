@@ -1,6 +1,6 @@
 # Parasal veri tipleri ve yuvarlama
 
-Ambar henüz kurulmadı; bu, yıldız şemada kullanılacak tip önerisidir.
+Bu tipler `sql/schema.sql` içinde kullanılır.
 
 ## Kaynak dokümanlar ne diyor
 

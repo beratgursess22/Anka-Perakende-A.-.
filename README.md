@@ -10,7 +10,7 @@ Veri tamamen sentetiktir.
 |---|---|---|
 | 1 | Mimari, veri keşfi, kalite analizi, K1–K5 kararları | Tamamlandı |
 | 1.1 | Veri temizleme ve doğrulama | Kapatıldı; E1–E6 doğrulamaları ETL aşamasında ([ayrıntı](docs/architecture.md)) |
-| 2 | Yıldız şema | Başlamadı |
+| 2 | Yıldız şema ([model](docs/data_model.md)) | Tamamlandı, onay bekliyor |
 | 3 | ETL ve ambar | Başlamadı |
 | 4 | İş soruları | Başlamadı |
 | 5 | Tahmin | Başlamadı |
@@ -24,6 +24,7 @@ Veri tamamen sentetiktir.
 - [Veri sözlüğü](docs/data_dictionary.md)
 - [Veri kalitesi tablosu](docs/data_quality.xlsx)
 - [Karar kayıtları](docs/decisions.md)
+- [Veri modeli](docs/data_model.md), [granülarite](docs/granularity.md), [diyagram](docs/star_schema.pdf)
 - [Temizleme mutabakatı](docs/temizleme_mutabakat.md)
 - [Parasal tipler ve yuvarlama](docs/para_hassasiyeti.md) · [Konuşma kayıtları](outputs/ai_logs/README.md)
 - [Karantina ve satır mutabakatı](docs/karantina_mutabakat.md)

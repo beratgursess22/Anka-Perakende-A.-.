@@ -37,6 +37,16 @@ Kısmi iade olduğu için ikinci iade mümkündür; iadelere benzersizlik kısı
 iadelerin toplamı satılan adedi aşarsa fazlası çakışma olarak raporlanır. Saat bilgisi olmayan iki
 kopya (aynı gün, aynı içerik) ayrı iade olarak ayırt edilemez ve tekrar sayılır.
 
+## Aşama 2 tasarım kararları
+
+| No | Karar | Alternatif | Gerekçe | Durum |
+|---|---|---|---|---|
+| K13 | CRM'de bulunmayan müşterili satış ciroya katılır (`musteri_key = -2`), uyarı yazılır, kayıt gelince bağlanır | Satırı reddetmek | Satış gerçekleşmiştir; BENIOKU net satışı tüm satışlar üzerinden tanımlar | Onay bekliyor |
+| K14 | İş sorusu 2'de "en çok artan" yüzde artışına göre seçilir | TL artışına göre seçmek | Sorunun istediği sonuç "artış oranı" | Onay bekliyor |
+| K15 | Güncellenen kur dosyası yüklenmiş satışların tutarını değiştirmez | Geçmiş tutarları yeniden hesaplamak | K12 ile aynı ilke; bu veride USD satır yok | Onay bekliyor |
+| T5 | İade→satış ve denetim→fact bağları FOREIGN KEY değil | FK tanımlamak | DuckDB, başvurulan satırın anahtar sütunlarını güncelletmiyor (E3, K12) | Uygulandı |
+| T6 | Boyutlar SCD 1; yıldız (kar tanesi değil) | SCD 2 | Sorular tarihçe istemiyor | Uygulandı |
+
 ## K12 koşulları
 
 - Ambara kabul edilmiş kayıt, sonradan gelen çakışmalı kayıt yüzünden otomatik değişmez. Varsayılan budur.

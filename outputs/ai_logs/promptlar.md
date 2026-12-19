@@ -462,3 +462,176 @@ Veri temizleme aşamasını artık kapatıyoruz. Belgelenen E1–E6 eksiklerini 
 
 Commit at ancak push yapma.
 ~~~~
+
+## Prompt 11 — 19.12.2026 13:18
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 2 — Star Schema ve Boyutsal Veri Modelleme
+Aşama 1 ve Aşama 1.1 tamamlanmıştır. Veri keşfi, veri kalitesi analizi, temizleme stratejileri ve temizlenmiş veri çıktıları doğrulanmıştır.
+Bir Senior Data Engineer ve Business Intelligence Architect olarak hareket et. Mevcut proje mimarisini koruyarak Aşama 2'yi gerçekleştir.
+Ödev yönergesini, BENIOKU.md, STANDARTLAR.md, PLAN.md, architecture.md, decisions.md ve veri sözlüğünü tekrar incele. Önceki aşamalarda onaylanan kararları esas al.
+1. Boyutsal veri modeli
+Kimball boyutsal modelleme yaklaşımına uygun bir Star Schema tasarla.
+Aşağıdaki temel tabloları değerlendir:
+
+* fact_satis
+* dim_tarih
+* dim_urun
+* dim_musteri
+* dim_sube
+* musteri_esleme
+
+Ayrıca aşağıdaki işlevler için gerekli yardımcı tabloları tasarla:
+
+* Döviz kurları
+* ETL çalıştırma kayıtları
+* Kaynak dosya kayıtları
+* Karantina ve reddedilen kayıtlar
+* Çakışma kayıtları
+* Veri düzeltme kayıtları
+* Satır mutabakatı ve kalite uyarıları
+
+fact_tahmin tablosunun yapısını da tasarla ve belgele. Ancak STANDARTLAR.md gereğince bu tablonun oluşturulması ve güncellenmesi tahmin.py dosyasının sorumluluğunda olmalıdır. ETL bu tabloya kesinlikle dokunmamalıdır.
+Gereksiz tablolar ve karmaşık mimariler oluşturma. Alternatif tasarımları değerlendirerek ödevin kapsamına uygun, sade ve sürdürülebilir bir model oluştur.
+2. Fact tablosunun granülaritesi
+Fact tablosundaki bir satırın neyi temsil ettiğini açıkça tanımla ve akademik olarak gerekçelendir.
+Satış ve iade işlemlerinin aynı fact tablosunda temsil edilmesini değerlendir.
+Aşağıdaki konulara özellikle dikkat et:
+
+* Bir sipariş birden fazla ürün satırı içerebilir.
+* Bir satış satırının birden fazla kısmi iadesi olabilir.
+* Satış ve iade işlemleri birbirinin tekrarı olarak değerlendirilmemelidir.
+* Yeni veri dosyalarındaki iadeler geçmişte ambara yüklenmiş satışlarla ilişkilendirilebilmelidir.
+* Kaynakta bağımsız bir iade kimliği bulunmadığından hatalı benzersizlik kısıtları oluşturma.
+* K10, K11 ve K12 kararlarını dikkate al.
+
+Net satış tutarı, satış tutarı, iade tutarı, sipariş sayısı, iade oranı ve tekil müşteri sayısı doğru hesaplanabilmelidir.
+3. Tablo ve sütun tasarımları
+Her tablo için aşağıdaki bilgileri dokümante et:
+
+* Tablonun amacı
+* Granülaritesi
+* Sütun isimleri ve açıklamaları
+* DuckDB veri tipleri
+* Primary Key
+* Foreign Key
+* Natural Key
+* Surrogate Key
+* Unique ve NOT NULL kısıtları
+* Gerekli CHECK kısıtları
+* Tablolar arası ilişkiler ve kardinaliteler
+* Artımlı yükleme stratejisi
+* Yeni ve güncellenen kayıtların yönetimi
+
+Parasal alanlarda önceki aşamada doğrulanan DECIMAL hassasiyetini kullan. Gereksiz yuvarlama yapma.
+Müşteri boyutunda 1.998 tekil müşterinin ve 2.049 orijinal CRM kayıt numarasının birbirinden ayrılmasını sağla. Anonim satışlar ile referansı eksik müşterileri aynı kavram olarak değerlendirme.
+Tarih boyutunda satış yapılmayan günler dahil kesintisiz bir takvim kullanılmasını sağla. Aynı güne denk gelen birden fazla resmî tatil, satış kayıtlarının çoğalmasına neden olmamalıdır.
+4. SQL şemasının oluşturulması
+sql/schema.sql dosyasına gerçek ve çalıştırılabilir DuckDB tablo tanımlarını yaz.
+Şema oluşturma işlemi tekrar çalıştırılabilir olmalıdır. Daha önce yüklenmiş verileri silen DROP veya CREATE OR REPLACE TABLE işlemlerinden kaçın.
+Birincil anahtarların, yabancı anahtarların ve gerekli veri bütünlüğü kısıtlarının DuckDB ile uyumlu çalıştığını doğrula.
+5. Zorunlu kontrol görünümleri
+sql/views.sql dosyasında hocanın istediği aşağıdaki görünümleri oluştur:
+
+* v_kontrol_aylik
+* v_kontrol_sube_ay
+* v_kontrol_islem
+* v_kontrol_urun
+* v_kontrol_musteri
+
+Görünüm isimleri, sütun isimleri, veri tipleri ve hesaplamalar STANDARTLAR.md ile birebir uyumlu olmalıdır.
+Özellikle:
+
+* Ay alanları DATE tipinde ve ilgili ayın ilk günü olmalıdır.
+* Net satış tutarları TL cinsinden olmalıdır.
+* İadeler negatif hesaplanmalıdır.
+* v_kontrol_musteri tüm orijinal CRM kayıt numaralarını içermelidir.
+* Görünümler veri ambarı güncellendiğinde otomatik olarak güncel sonuçları göstermelidir.
+
+6. Grup 08 iş sorularının doğrulanması
+Tasarlanan modelin BENIOKU.md içerisindeki altı iş sorusunun tamamını cevaplayabildiğini doğrula:
+
+1. 2024 yılında en yüksek net satışa sahip şube.
+2. İzmir şubelerinde ikinci çeyrek kategori büyümesi.
+3. Öğrenci segmentindeki müşterilerin ortalama sipariş tutarı.
+4. En yüksek iade oranına sahip ürün kategorisi.
+5. Resmî tatil ve normal günlerdeki günlük ortalama net satış farkı.
+6. 2024 yılında alışveriş yapan tekil müşteri sayısı.
+
+Her soru için kullanılacak tabloları, sütunları, ilişki yapılarını ve hesaplama mantığını belirt.
+Öğrenci siparişlerinde ürün satırı ile sipariş sayısını karıştırma. İade oranında satış ve iade tutarlarını ayrı hesapla. Tatil analizinde satış yapılmayan günleri de takvim üzerinden dikkate al.
+Henüz nihai cevapları hesaplamak veya cevaplar.json dosyasını doldurmak zorunda değilsin.
+7. Artımlı ETL hazırlığı
+Daha önce belgelenen E1–E6 veri doğrulama eksiklerini ve K1–K12 kapsamındaki kararları model tasarımında dikkate al.
+Özellikle şu senaryoların daha sonra uygulanabilmesine uygun bir şema oluştur:
+
+* Aynı dosyanın tekrar yüklenmesi.
+* Yeni müşteri ve ürün eklenmesi.
+* Geçmiş satışlara ait yeni iadelerin gelmesi.
+* Kısmi ve çoklu iadeler.
+* Eksik referansın sonradan tamamlanması.
+* Güncellenmiş kur ve tatil dosyaları.
+* Çakışan kayıtların yönetilmesi.
+* Önceden kabul edilen kayıtların korunması.
+* Yeni veri yüklenirken teslim edilen tahminlerin korunması.
+
+Bu aşamada nihai ETL kodunu geliştirme.
+8. Oluşturulacak dosyalar
+
+* sql/schema.sql
+* sql/views.sql
+* docs/star_schema.png
+* docs/star_schema.pdf
+* docs/data_model.md
+* docs/granularity.md
+* tests/test_schema.py
+* tests/test_views.py
+
+Mevcut architecture.md, decisions.md, README.md ve CALISTIR.md dosyalarını gerekli olduğu ölçüde güncelle.
+Star Schema diyagramında merkezde fact_satis tablosu, çevresinde boyut tabloları yer almalıdır. Anahtarlar, ilişkiler ve kardinaliteler okunabilir olmalıdır. Yardımcı denetim tablolarını gerekirse ayrı bir diyagramda göster.
+9. Test ve doğrulama
+Geçici veya bellek içi DuckDB veri tabanında şema ve görünüm SQL'lerini çalıştır.
+Sentetik örnek kayıtlarla aşağıdaki durumları test et:
+
+* Şemanın hatasız oluşturulması.
+* Şemanın yeniden çalıştırılması.
+* Primary Key ve Foreign Key bütünlüğü.
+* Satış ve iade kayıtlarının modellenmesi.
+* Çoklu kısmi iadelerin temsil edilebilmesi.
+* İadelerin negatif net tutar oluşturması.
+* Parasal hesaplamaların hassasiyeti.
+* Zorunlu kontrol görünümlerinin sütun isimleri ve veri tipleri.
+* Müşteri eşleştirmelerinin orijinal CRM numaralarını koruması.
+* Grup 08 iş sorularının tasarlanan modelle cevaplanabilirliği.
+
+Daha önceki 90 testin de çalışmaya devam ettiğinden emin ol.
+10. Bu aşamanın sınırları
+Henüz aşağıdaki işlemlere başlama:
+
+* Nihai ETL implementasyonu.
+* Gerçek veri ambarının doldurulması.
+* Altı iş sorusunun nihai cevaplarının üretilmesi.
+* Satış tahmin modelinin geliştirilmesi.
+* Dashboard geliştirilmesi.
+* Final karar raporunun hazırlanması.
+
+Veri temizleme aşamasını yeniden açma. Mevcut ham ve temizlenmiş veriler üzerinde gereksiz değişiklik yapma.
+11. Beklenen sonuç raporu
+Aşama tamamlandığında Türkçe olarak aşağıdaki bilgileri sun:
+
+1. Oluşturulan veri modeli.
+2. Tablo ve sütun yapıları.
+3. Fact tablosunun granülaritesi ve gerekçesi.
+4. Tablolar arası ilişkiler.
+5. Zorunlu kontrol görünümlerinin durumu.
+6. Altı iş sorusunun modelle cevaplanabilirliği.
+7. Oluşturulan ve güncellenen dosyalar.
+8. Otomatik test sonuçları.
+9. Tasarım kararları ve gerekçeleri.
+10. Kalan riskler ve onay gerektiren kararlar.
+
+Konuşma kayıtlarını güncelle. Yapılan değişiklikleri commit et ancak GitHub'a push etme.
+Mevcut tasarım kararlarıyla çözülebilen konular için gereksiz yere onay isteme. Aşama 2 tamamlanınca tek bir sonuç raporu sun ve ETL aşamasına geçmeden önce onayımı bekle.
+[yapıştırılan metin sonu]
+~~~~
