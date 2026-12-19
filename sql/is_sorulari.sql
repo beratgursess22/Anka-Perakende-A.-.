@@ -63,7 +63,6 @@ WITH gunluk AS (
 SELECT round((tatil - normal) / normal * 100, 2) AS fark_yuzde FROM ortalama;
 
 -- name: s6
-SELECT count(DISTINCT CASE m.uye_turu WHEN 'KAYITLI' THEN 'K' || f.musteri_key
-                                      ELSE 'C' || f.crm_musteri_no END) AS tekil_musteri
+SELECT count(DISTINCT f.musteri_key) AS tekil_musteri
 FROM fact_satis f JOIN dim_tarih t USING (tarih_key) JOIN dim_musteri m USING (musteri_key)
-WHERE f.islem_tipi = 'SATIS' AND t.yil = 2024 AND m.uye_turu <> 'ANONIM';
+WHERE f.islem_tipi = 'SATIS' AND t.yil = 2024 AND m.uye_turu = 'KAYITLI';  -- K13: anonim ve CRM'de doğrulanmamış numaralar sayılmaz

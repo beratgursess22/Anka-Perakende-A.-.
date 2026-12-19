@@ -20,6 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.transform.price_correction import UNVERIFIED
+from src.validation.field_rules import field_errors
 
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "config" / "kalite_kurallari.json"
 ACCEPTED, DUPLICATE, REJECTED, QUARANTINED = "kabul", "tekrar", "reddedildi", "karantina"
@@ -52,18 +53,12 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -
     def mark(mask, status: str, rule: str, reason: str) -> None:
         out.loc[mask, ["durum", "kural_id", "gerekce"]] = [status, rule, reason]
 
-    unreadable = sales[["_zaman", "_adet", "_fiyat"]].isna().any(axis=1)
-    mark(unreadable, REJECTED, "OKUMA", "Tarih, adet veya fiyat çözülemedi")
-
     levels, notes = severity(sales, customer_types, rules)
     quantity, critical = rules["karantina"], rules["kritik"]
-    # Eksik referans: satır silinmez, referans gelince yeniden işlenir.
-    unknown = {"_sube_tanimli": "Tanımsız şube", "_urun_tanimli": "Tanımsız ürün kodu",
-               "_kur_var": "Kur bulunamadı veya para birimi desteklenmiyor"}
-    for column, reason in unknown.items():
-        if column in sales:
-            mark(~unreadable & ~sales[column], REJECTED, "REFERANS", reason)
-            unreadable = unreadable | ~sales[column]
+    errors = field_errors(sales)
+    unreadable = errors["kural"] != ""
+    out.loc[unreadable, "durum"] = REJECTED
+    out.loc[unreadable, ["kural_id", "gerekce"]] = errors.loc[unreadable, ["kural", "gerekce"]].values
     if critical["eylem"] == QUARANTINED:
         mark(~unreadable & (levels == CRITICAL) & ~sales["_adet"].isin(quantity["degerler"]),
              QUARANTINED, critical["kural_id"], critical["aciklama"])
@@ -77,6 +72,9 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -
         kept = decision["eylem"] == ACCEPTED
         mark(chosen, decision["eylem"], "" if kept else "KAYIT", "" if kept else decision["gerekce"])
 
+    history = sales["_gecmis"] if "_gecmis" in sales else pd.Series(False, index=sales.index)
+    mark(history, ACCEPTED, "", "")  # ambardaki kabul edilmiş kayıt yeniden yargılanmaz (K12)
+
     # Satışı karantinada olan iade tek başına ciroyu eksiye çekmesin.
     held = set(line[(out["durum"] == QUARANTINED) & (sales["islem_tipi"] == "SATIS")])
     mark((out["durum"] == ACCEPTED) & (sales["islem_tipi"] == "IADE") & line.isin(held),
@@ -88,10 +86,39 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -
         out.loc[conflict, "gerekce"] = sales.loc[conflict, "_cakisma"]
     mark(sales["_tekrar"], DUPLICATE, "TEKRAR", "Aynı işlemin tekrar eden kaynak satırı")
 
+    _check_returns(sales, out, history)
+
     counted = out["durum"].isin([ACCEPTED, QUARANTINED])
     out.loc[counted, "seviye"] = levels[counted]
     out.loc[counted, "inceleme_notu"] = notes[counted]
     return out
+
+
+def _check_returns(sales: pd.DataFrame, out: pd.DataFrame, history: pd.Series) -> None:
+    """E1/E2: iade, kabul edilmiş bir satışa dayanmalı ve toplamda onun adedini aşmamalı."""
+    kept = sales[out["durum"] == ACCEPTED]
+    product = kept["urun_kodu"] if "urun_kodu" in kept else pd.Series("", index=kept.index)
+    keys = list(zip(kept["siparis_no"], kept["satir_no"].astype(str)))
+    rows = list(zip(kept.index, keys, kept["islem_tipi"], kept["_adet"], product, history[kept.index]))
+    sold = {key: (qty, code) for _, key, kind, qty, code, _ in rows if kind == "SATIS"}
+    returned: dict[tuple, float] = {}
+    for index, key, kind, qty, code, old in rows:
+        if kind != "IADE":
+            continue
+        if old:
+            returned[key] = returned.get(key, 0) + qty
+            continue
+        reason = None
+        if key not in sold:
+            reason = ("E1", "İadenin satışı bulunamadı")
+        elif sold[key][1] != code:
+            reason = ("E1", "İadedeki ürün satıştakinden farklı")
+        elif returned.get(key, 0) + qty > sold[key][0]:
+            reason = ("E2", "İadelerin toplamı satılan adedi aşıyor")
+        if reason:
+            out.loc[index, ["durum", "kural_id", "gerekce"]] = [REJECTED, *reason]
+        else:
+            returned[key] = returned.get(key, 0) + qty
 
 
 def severity(sales: pd.DataFrame, customer_types: dict[str, str],

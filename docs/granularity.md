@@ -47,6 +47,6 @@ Bedeli: satış ve iadeyi ayrı isteyen ölçülerde `islem_tipi` filtresi unutu
 | İade tutarı | `-SUM(net_tutar_tl) FILTER (islem_tipi = 'IADE')` | Tam toplanabilir |
 | Sipariş sayısı | `COUNT(DISTINCT siparis_no)` satış satırlarında | Toplanamaz; her kırılımda yeniden sayılır |
 | İade oranı | iade tutarı / satış tutarı | Toplanamaz; oranların ortalaması alınmaz |
-| Tekil müşteri | kişi anahtarı (bilinmeyende CRM no) üzerinde `COUNT(DISTINCT)` | Toplanamaz |
+| Tekil müşteri | yalnız CRM'de doğrulanmış kişi anahtarı üzerinde `COUNT(DISTINCT)` (K13) | Toplanamaz |
 
 `birim_fiyat`, `kur`, `indirim_orani` satır niteliğidir; toplanmaz.

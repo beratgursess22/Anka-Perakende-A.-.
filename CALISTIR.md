@@ -10,7 +10,16 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## Şu an çalışanlar (Aşama 1)
+## Veri ambarını yükleme
+
+```bash
+python etl.py --girdi data/raw --ambar data/warehouse/anka.duckdb
+```
+
+Aynı komut yeni dosyalarla tekrar çalıştırılır (artımlı). Denetim CSV'leri `data/exports/`, koşu raporu
+`outputs/logs/` altına yazılır. Ayrıntı ve onaylı düzeltme komutları: [docs/etl.md](docs/etl.md).
+
+## Denetim ve belge komutları
 
 Temizlenmiş denetim dosyaları (`data/cleaned/`, `data/rejected/`; git dışı):
 
@@ -65,10 +74,9 @@ Ham veri yoksa gerçek veriye bağlı testler atlanır.
 
 ## Henüz uygulanmayanlar
 
-Aşağıdaki komutlar argümanları kabul eder ama "uygulanmadı" iletisiyle çıkış kodu 1 döndürür:
+Aşağıdaki komut argümanları kabul eder ama "uygulanmadı" iletisiyle çıkış kodu 1 döndürür:
 
 ```bash
-python etl.py --girdi data/raw --ambar data/warehouse/anka.duckdb
 python tahmin.py --ambar data/warehouse/anka.duckdb
 ```
 

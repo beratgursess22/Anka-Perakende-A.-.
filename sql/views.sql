@@ -56,3 +56,14 @@ FROM fact_satis f
 JOIN etl_kaynak_dosya d USING (dosya_key)
 JOIN dim_tarih t USING (tarih_key)
 GROUP BY d.calistirma_key, d.dosya_adi, t.ay_baslangic;
+
+-- Boş olmalıdır: boyutlarda tablo düzeyi CHECK yerine geçer.
+CREATE OR REPLACE VIEW v_kalite_boyut AS
+SELECT 'dim_musteri' AS tablo, musteri_key AS anahtar FROM dim_musteri
+WHERE (uye_turu = 'KAYITLI') <> (kisi_no IS NOT NULL AND musteri_key > 0)
+   OR (uye_turu = 'ANONIM') <> (musteri_key = -1)
+   OR (uye_turu = 'BILINMEYEN') <> (musteri_key = -2)
+UNION ALL
+SELECT 'dim_tarih', tarih_key FROM dim_tarih
+WHERE resmi_tatil <> (tatil_sayisi > 0)
+   OR tarih_key <> year(tarih) * 10000 + month(tarih) * 100 + day(tarih);

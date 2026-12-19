@@ -3,6 +3,8 @@
 -- fact_tahmin burada YOKTUR; tahmin.py sql/tahmin_schema.sql ile oluşturur.
 -- orijinal_satis_key ve denetim tablolarındaki satis_key bilinçli olarak FOREIGN KEY değildir:
 -- DuckDB, başka satırdan başvurulan fact satırının anahtar sütunlarını güncelletmiyor.
+-- Aynı nedenle FOREIGN KEY ile başvurulan boyutlarda tablo düzeyi CHECK yoktur: DuckDB böyle bir
+-- tabloda güncellemeyi silip eklemeye çevirip reddediyor. Bu kurallar v_kalite_boyut görünümündedir.
 
 CREATE SEQUENCE IF NOT EXISTS seq_urun;
 CREATE SEQUENCE IF NOT EXISTS seq_sube;
@@ -31,9 +33,7 @@ CREATE TABLE IF NOT EXISTS dim_tarih (
     resmi_tatil BOOLEAN NOT NULL DEFAULT FALSE, -- resmî tatil bayrağı
     tatil_adi VARCHAR, -- aynı gündeki adlar "; " ile
     tatil_turu VARCHAR, -- aynı gündeki türler "; " ile
-    tatil_sayisi INTEGER NOT NULL DEFAULT 0 CHECK (tatil_sayisi >= 0), -- gündeki tatil sayısı
-    CHECK (resmi_tatil = (tatil_sayisi > 0)),
-    CHECK (tarih_key = year(tarih) * 10000 + month(tarih) * 100 + day(tarih))
+    tatil_sayisi INTEGER NOT NULL DEFAULT 0 CHECK (tatil_sayisi >= 0) -- gündeki tatil sayısı
 );
 
 CREATE TABLE IF NOT EXISTS dim_urun (
@@ -75,10 +75,7 @@ CREATE TABLE IF NOT EXISTS dim_musteri (
     kayit_tarihi DATE, -- kişinin en erken kayıt tarihi
     dogum_yili INTEGER, -- doğum yılı
     cinsiyet VARCHAR, -- cinsiyet
-    guncellenme_zamani TIMESTAMP NOT NULL DEFAULT current_timestamp, -- son yazım
-    CHECK ((uye_turu = 'KAYITLI') = (kisi_no IS NOT NULL AND musteri_key > 0)),
-    CHECK ((uye_turu = 'ANONIM') = (musteri_key = -1)),
-    CHECK ((uye_turu = 'BILINMEYEN') = (musteri_key = -2))
+    guncellenme_zamani TIMESTAMP NOT NULL DEFAULT current_timestamp -- son yazım
 );
 
 -- Özel üyeler ayrı ifadelerle: DuckDB toplu ON CONFLICT'te boş kisi_no'ları çakışma sayıp birini atıyor.

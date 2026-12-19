@@ -47,7 +47,7 @@ kontrollü düzeltme (K12) bunu gerektirdiği için bu bağlar kalite görünüm
 - `musteri_esleme`: **2.049 orijinal CRM kaydı** (`v_kontrol_musteri` buradan).
 - `dim_musteri`: **1.998 tekil kişi** ve iki özel üye: `-1` anonim satış, `-2` CRM'de bulunamayan numara.
 - Bilinmeyen müşteride numara `fact_satis.crm_musteri_no` içinde kalır; kayıt gelince satır gerçek kişiye
-  bağlanır. Anonimde numara boştur. İkisi CHECK kısıtıyla ayrıdır.
+  bağlanır. Anonimde numara boştur. İkisi ayrı özel üyedir.
 - Segment ve şehir kişinin niteliğidir; çelişen kayıtlar birleşmediği için (K3) tektir.
 
 ## Para tipleri ve döviz
@@ -79,7 +79,7 @@ henüz hesaplanmadı.
 | 3. Öğrenci ortalama sipariş tutarı 2024 | fact (`siparis_no`, `islem_tipi`), müşteri (`segment`) | Önce sipariş toplamı, sonra ortalama | Satır değil sipariş; yalnız satış |
 | 4. En yüksek iade oranlı kategori | fact, ürün, tarih (`tarih`) | iade tutarı / satış tutarı | İki tutar ayrı toplanır; dönem 01.2023–06.2025 ile sınırlı |
 | 5. Tatil / normal gün günlük ortalama farkı 2024 | tarih (`resmi_tatil`) **LEFT JOIN** fact | (tatil − normal) / normal × 100 | Satışsız gün 0 sayılır; aynı gündeki iki tatil tek gündür |
-| 6. 2024 tekil müşteri | fact, müşteri (`uye_turu`) | `COUNT(DISTINCT kişi)` | Anonim hariç; aynı kişinin kayıtları tek |
+| 6. 2024 tekil müşteri | fact, müşteri (`uye_turu`) | `COUNT(DISTINCT kişi)` | Anonim ve CRM'de doğrulanmamış numaralar hariç (K13); aynı kişinin kayıtları tek |
 
 ## Değerlendirilen alternatifler
 
@@ -92,24 +92,11 @@ henüz hesaplanmadı.
 | Ödeme tipi | fact'te sütun | `dim_odeme` | Tek niteliği var |
 | Red ve karantina | Tek `etl_red`, `durum` ile | İki tablo | Sütunlar aynı |
 
-## ETL'ye (Aşama 3) devredilen kurallar
+## ETL kuralları
 
-Şema bunları zorlar ya da taşıyacak yer sağlar; uygulaması henüz yazılmadı.
-
-| Konu | Şemadaki karşılığı | ETL'nin yapacağı |
-|---|---|---|
-| Aynı dosyanın tekrar yüklenmesi | `satis_satiri` UNIQUE; `etl_red` ve `etl_cakisma` özetleri UNIQUE | Ambardaki satırları `identity` karşılaştırmasına önce vermek; aynısını `zaten_yuklu` saymak |
-| E1 satışsız iade | İadede `orijinal_satis_key` zorunlu | Satışı ambarda ve yeni dosyada aramak; yoksa `etl_red` |
-| E2 adedi aşan iade | `v_kalite_iade_asimi` | İlk iade dahil toplamı denetlemek; fazlasını `etl_cakisma` ya da `etl_red` |
-| E3 bilinmeyen müşteri | `musteri_key = -2`, `crm_musteri_no` | Ciroya katıp `etl_uyari` yazmak; kayıt gelince yeniden bağlamak |
-| E4, E5, E6 | CHECK kısıtları | Yüklemeden önce reddedip `etl_red`e yazmak (kısıt hatasıyla koşu düşmemeli) |
-| K2 fiyat düzeltme | `birim_fiyat_ham`, `birim_fiyat`, `etl_duzeltme` | Referansa ambar geçmişini de katmak |
-| K11 sonradan gelen referans | `etl_red.cozum_durumu` | Bekleyenleri `pending` olarak yeniden işlemek |
-| K12 onaylı düzeltme | `etl_cakisma.durum` | Onaylı kaydı uygulamak, eskisini `etl_duzeltme`ye yazmak |
-| USD yuvarlama | `net_tutar_tl` DECIMAL(18,4) | `cleaning.py` 4. haneye çift sayıya yuvarlıyor; yarım yukarıya çevrilmeli |
-| Tahmin koruması | ETL betikleri `fact_tahmin` içermez (testli) | `tahmin_schema.sql` çalıştırmamak |
-
-Şema `IF NOT EXISTS` ile kurulur: ileride sütun değişirse eski ambar kendiliğinden güncellenmez.
+Yükleme, E1–E6 doğrulamaları ve artımlı davranış [etl.md](etl.md) dosyasındadır. `dim_tarih` ve
+`dim_musteri` tutarlılığı tablo CHECK'i yerine `v_kalite_boyut` görünümüyle denetlenir (T7).
+Şema `IF NOT EXISTS` ile kurulur: sütun ya da kısıt değişirse ambar yeniden kurulmalıdır.
 
 ## Sütunlar
 
@@ -191,8 +178,6 @@ CHECK kısıtları:
 - `CHECK((ay BETWEEN 1 AND 12))`
 - `CHECK((haftanin_gunu BETWEEN 1 AND 7))`
 - `CHECK((tatil_sayisi >= 0))`
-- `CHECK((resmi_tatil = (tatil_sayisi > 0)))`
-- `CHECK((tarih_key = ((("year"(tarih) * 10000) + ("month"(tarih) * 100)) + "day"(tarih))))`
 
 ### `dim_urun`
 
@@ -253,9 +238,6 @@ CHECK kısıtları:
 CHECK kısıtları:
 
 - `CHECK((uye_turu IN ('KAYITLI', 'ANONIM', 'BILINMEYEN')))`
-- `CHECK(((uye_turu = 'KAYITLI') = ((kisi_no IS NOT NULL) AND (musteri_key > 0))))`
-- `CHECK(((uye_turu = 'ANONIM') = (musteri_key = -1)))`
-- `CHECK(((uye_turu = 'BILINMEYEN') = (musteri_key = -2)))`
 
 ### `musteri_esleme`
 

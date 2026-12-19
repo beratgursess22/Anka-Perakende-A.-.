@@ -5,7 +5,7 @@ doldurulmaz; tanınmayan değer tahmin edilmez, olduğu gibi bırakılıp işare
 Her çıktı satırındaki ``duzeltmeler`` sütunu yazımı veya değeri değişen alanları listeler.
 """
 import json
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -42,7 +42,7 @@ def _fixes(flags: dict[str, pd.Series], index: pd.Index) -> list[str]:
     return [", ".join(c for c in table.columns if row[c]) for row in table.to_dict("records")]
 
 
-def _iso_date(value: str) -> str:
+def iso_date(value: str) -> str:
     parsed = parse_date(value)
     return f"{parsed[0]:%Y-%m-%d}" if parsed else ""
 
@@ -57,7 +57,7 @@ def clean_customers(customers: pd.DataFrame, reference: dict) -> pd.DataFrame:
     segment = c["segment"].map(lambda v: canonical(v, reference["segmentler"]))
     shouting = c["ad_soyad"] == c["ad_soyad"].str.upper()
     name = c["ad_soyad"].where(~shouting, c["ad_soyad"].map(turkish_title))
-    registered = c["kayit_tarihi"].map(_iso_date)
+    registered = c["kayit_tarihi"].map(iso_date)
     phone_raw = c["iletisim.telefon"].fillna("")
     unrecognised = _fixes({"sehir": city.isna(), "segment": segment.isna(),
                            "kayit_tarihi": registered == ""}, c.index)
@@ -121,7 +121,7 @@ def clean_branches(branches: pd.DataFrame, period_start: str) -> pd.DataFrame:
 
 def clean_holidays(holidays: pd.DataFrame) -> pd.DataFrame:
     """Gün başına tek satır; aynı gündeki farklı tatil adları ve türleri korunur."""
-    h = holidays.assign(tarih=holidays["tarih"].map(_iso_date),
+    h = holidays.assign(tarih=holidays["tarih"].map(iso_date),
                         tatil_adi=holidays["tatil_adi"].str.strip())
     h = h.drop_duplicates(["tarih", "tatil_adi"], keep="last")
     join = lambda values: "; ".join(dict.fromkeys(values))
@@ -154,7 +154,7 @@ def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
     price = s["_fiyat_duzeltilmis"].map("{:.2f}".format)
     price_tl = [Decimal(p) * Decimal(r) for p, r in zip(price, rate)]
     net = [((1 if kind == "SATIS" else -1) * int(qty) * unit * (1 - Decimal(discount)))
-           .quantize(FOUR_PLACES)
+           .quantize(FOUR_PLACES, rounding=ROUND_HALF_UP)
            for kind, qty, unit, discount in zip(
                s["islem_tipi"], s["_adet"], price_tl, s["indirim_orani"])]
     clock = s["tarih"].str.extract(r"(\d{2}:\d{2}(?::\d{2})?)$", expand=False).fillna("")

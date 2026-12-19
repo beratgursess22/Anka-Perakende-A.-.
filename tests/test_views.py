@@ -93,11 +93,11 @@ def test_q5_holiday_difference_counts_days_without_sales():
     assert rows(con, QUERIES["s5"]) == [(36400.0,)]
 
 
-def test_q6_distinct_people_excludes_anonymous_and_merges_records():
+def test_q6_counts_only_verified_people_and_merges_records():
     con = warehouse()
     sale(con, order="A", customer=1, crm=10)
     sale(con, order="B", customer=1, crm=2050)  # aynı kişinin ikinci kaydı
     sale(con, order="C", customer=-1, crm=None)
-    sale(con, order="D", customer=-2, crm=777)  # CRM'de yok ama anonim değil
+    sale(con, order="D", customer=-2, crm=777)  # CRM'de yok: doğrulanana kadar sayılmaz (K13)
     sale(con, order="E", customer=2, crm=20, day="2023-01-05")
-    assert rows(con, QUERIES["s6"]) == [(2,)]
+    assert rows(con, QUERIES["s6"]) == [(1,)]

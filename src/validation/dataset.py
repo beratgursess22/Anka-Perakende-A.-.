@@ -11,6 +11,7 @@ from src.transform.identity import KEY as SALES_KEY, mark_repeats
 from src.transform.normalize import (match_key, normalize_branch, normalize_email,
                                      normalize_phone, parse_date)
 from src.transform.price_correction import correct_prices
+from src.validation.field_rules import field_errors
 from src.validation.quarantine import REJECTED, classify, load_rules
 
 
@@ -87,12 +88,20 @@ def load_dataset(input_dir: Path, rules_path: Path | None = None,
     sales = _concat([pending] + [read_csv(p).assign(_kaynak_dosya=p.name,
                                                     _kaynak_satir=lambda f: f.index + 2)
                                  for p in files["satislar"]])
+    sales["_gecmis"] = sales["_gecmis"].eq(True) if "_gecmis" in sales else False
+    number = pd.to_numeric(sales["satir_no"], errors="coerce")
+    whole = (number % 1 == 0).fillna(False)
+    sales.loc[whole, "satir_no"] = number[whole].astype("int64").astype(str)  # "01" -> "1"
     sales = _enrich_sales(sales, branches)
     sales["_urun_tanimli"] = sales["urun_kodu"].isin(products["urun_kodu"])
     sales["_sube_tanimli"] = sales["_sube"].isin(branches["sube_kodu"])
     month = sales["_zaman"].dt.strftime("%Y-%m")
     sales["_kur_var"] = (sales["para_birimi"] == "TRY") | (
         (sales["para_birimi"] == "USD") & month.isin(rates["donem"]))
+    errors = field_errors(sales)
+    sales["_hata_kural"], sales["_hata"] = errors["kural"], errors["gerekce"]
+    _mark_identity(sales)
+    _correct(sales)
     types = dict(zip(customers["_no"].astype(str), customers["_segment"]))
     status = classify(sales, types, load_rules(rules_path))
     sales = sales.join(status.add_prefix("_"))
@@ -120,21 +129,36 @@ def _enrich_sales(sales: pd.DataFrame, branches: pd.DataFrame) -> pd.DataFrame:
     out["_adet"] = pd.to_numeric(out["adet"], errors="coerce")
     out["_fiyat"] = pd.to_numeric(out["birim_fiyat"], errors="coerce")
     out["_indirim"] = pd.to_numeric(out["indirim_orani"], errors="coerce")
-    repeats = mark_repeats(out)
-    out["_tekrar"], out["_cakisma"] = repeats["tekrar"], repeats["cakisma"]
     # Aynı ürün ve aydaki medyan fiyat: aykırı fiyat tespitinin referansı.
     month = out["_zaman"].dt.to_period("M")
     out["_fiyat_orani"] = out["_fiyat"] / out.groupby([out["urun_kodu"], month])["_fiyat"].transform("median")
     sign = out["islem_tipi"].map({"SATIS": 1, "IADE": -1})
     out["_net"] = sign * out["_adet"] * out["_fiyat"] * (1 - out["_indirim"])
-    # Ham fiyat (_fiyat, _net) korunur; düzeltme ayrı sütunlardadır.
-    prices = correct_prices(out[~out["_tekrar"] & (out["_cakisma"] == "")])
+    return out
+
+
+def _mark_identity(sales: pd.DataFrame) -> None:
+    """Tekrar/çakışma yalnız geçerli satırlar arasında aranır; geçersiz satır "ilk kayıt" olamaz."""
+    raw = [c for c in sales.columns if not c.startswith("_")]
+    valid = sales["_hata_kural"] == ""
+    repeats = mark_repeats(sales[valid])
+    sales["_tekrar"] = False
+    sales.loc[repeats.index, "_tekrar"] = repeats["tekrar"]
+    sales.loc[~valid, "_tekrar"] = sales.loc[~valid, raw].duplicated()
+    sales["_cakisma"], sales["_eslesen"] = "", None
+    sales.loc[repeats.index, "_cakisma"] = repeats["cakisma"]
+    sales.loc[repeats.index, "_eslesen"] = repeats["eslesen"]
+
+
+def _correct(out: pd.DataFrame) -> None:
+    """Ham fiyat (_fiyat, _net) korunur; düzeltme ayrı sütunlardadır."""
+    prices = correct_prices(out[~out["_tekrar"] & (out["_cakisma"] == "") & (out["_hata_kural"] == "")])
+    sign = out["islem_tipi"].map({"SATIS": 1, "IADE": -1})
     out["_fiyat_duzeltilmis"] = prices["birim_fiyat_duzeltilmis"].reindex(out.index).fillna(out["_fiyat"])
     out["_fiyat_durumu"] = prices["fiyat_durumu"].reindex(out.index).fillna("tekrar")
     out["_duzeltme_gerekcesi"] = prices["duzeltme_gerekcesi"].reindex(out.index).fillna("")
     out["_referans_satir"] = prices["referans_satir"].reindex(out.index).fillna(0).astype(int)
     out["_net_duzeltilmis"] = sign * out["_adet"] * out["_fiyat_duzeltilmis"] * (1 - out["_indirim"])
-    return out
 
 
 def _enrich_customers(customers: pd.DataFrame) -> pd.DataFrame:

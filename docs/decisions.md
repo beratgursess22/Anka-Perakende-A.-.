@@ -41,10 +41,11 @@ kopya (aynı gün, aynı içerik) ayrı iade olarak ayırt edilemez ve tekrar sa
 
 | No | Karar | Alternatif | Gerekçe | Durum |
 |---|---|---|---|---|
-| K13 | CRM'de bulunmayan müşterili satış ciroya katılır (`musteri_key = -2`), uyarı yazılır, kayıt gelince bağlanır | Satırı reddetmek | Satış gerçekleşmiştir; BENIOKU net satışı tüm satışlar üzerinden tanımlar | Onay bekliyor |
-| K14 | İş sorusu 2'de "en çok artan" yüzde artışına göre seçilir | TL artışına göre seçmek | Sorunun istediği sonuç "artış oranı" | Onay bekliyor |
-| K15 | Güncellenen kur dosyası yüklenmiş satışların tutarını değiştirmez | Geçmiş tutarları yeniden hesaplamak | K12 ile aynı ilke; bu veride USD satır yok | Onay bekliyor |
+| K13 | CRM'de bulunmayan müşterili satış ciroya katılır (`musteri_key = -2`), anonimle karışmaz, doğrulanana kadar tekil müşteri sayılmaz; CRM kaydı gelince aynı satır bağlanır | Satırı reddetmek | Satış gerçekleşmiştir; BENIOKU net satışı tüm satışlar üzerinden tanımlar | Onaylandı (19.12.2026) |
+| K14 | İş sorusu 2'de artış hem TL hem yüzde olarak hesaplanır; yüzde esas alınır, iki ölçüt farklı kategori verirse grup karar verir | Yalnız TL ya da yalnız yüzde | Sorunun istediği sonuç "artış oranı" | Koşullu onaylandı (19.12.2026) |
+| K15 | Fact satırı işlem kurunu saklar; güncellenen kur dosyası geçmişi değiştirmez; doğrulanmış düzeltme `tools/duzelt.py` ile denetlenebilir biçimde yapılır | Geçmiş tutarları kendiliğinden yeniden hesaplamak | K12 ile aynı ilke; bu veride USD satır yok | Onaylandı (19.12.2026) |
 | T5 | İade→satış ve denetim→fact bağları FOREIGN KEY değil | FK tanımlamak | DuckDB, başvurulan satırın anahtar sütunlarını güncelletmiyor (E3, K12) | Uygulandı |
+| T7 | FOREIGN KEY ile başvurulan boyutlarda (`dim_tarih`, `dim_musteri`) tablo düzeyi CHECK yok; kural `v_kalite_boyut` ile commit öncesi denetlenir | CHECK'i korumak, FK'leri kaldırmak | DuckDB 1.5.6 bu tablolarda güncellemeyi reddediyor (sınandı) | Uygulandı |
 | T6 | Boyutlar SCD 1; yıldız (kar tanesi değil) | SCD 2 | Sorular tarihçe istemiyor | Uygulandı |
 
 ## K12 koşulları
@@ -56,8 +57,7 @@ kopya (aynı gün, aynı içerik) ayrı iade olarak ayırt edilemez ve tekrar sa
 - Aynı dosyanın yeniden yüklenmesi yeni çakışma ya da tekrar kaydı üretmez.
 - Birden fazla kısmi iade geçerli olabilir.
 
-Durum: kurallar Aşama 2 tasarımına girdidir (bkz. `architecture.md`). Kalıcı çakışma yönetimi henüz yazılmadı;
-bugünkü kod yalnız aynı yükleme içindeki çakışmayı ayırır ve farklı alanları kaydetmez.
+Durum: Aşama 3'te uygulandı (`etl_cakisma`, `tools/duzelt.py cakisma`; bkz. [etl.md](etl.md)).
 
 ## Benzersiz iade kimliği olmamasının sınırlamaları
 
@@ -69,7 +69,7 @@ Kaynakta iadeye özel bir numara yoktur; iadeler sipariş no, satır no, zaman v
 | Saatsiz kayıt, aynı gün ve içerikte ikinci iade | Tekrar sayılır | İade eksik sayılır |
 | Bir iadenin tarihi ya da saati düzeltilerek yeniden gelmesi | Ayrı iade sayılır (satılan adet aşılmadıkça) | İade iki kez düşülür |
 | Aynı zamanlı iadenin adedi ya da fiyatı farklı gelmesi | Çakışma | Gerçek ikinci iade ise onay bekler |
-| İadenin satışı ne yüklemede ne ambarda | Adet sınırı denetlenemez | Fazla iade fark edilmez |
+| İadenin satışı ne yüklemede ne ambarda | İade reddedilip bekletilir (E1) | Satış dosyası hiç gelmezse iade toplama girmez |
 
 Mevcut veride her satış satırının en fazla bir iadesi olduğu için bu sınırlamalar bugünkü toplamları etkilemiyor.
 
@@ -86,7 +86,7 @@ Beklenen değerler bu satırları içeriyorsa karantina kararı şu sapmalara yo
 
 Beklenen değerler satırları içermiyorsa tersi geçerlidir: kayıtları tutmak aynı büyüklükte sapma yaratır.
 Geri dönüş: `config/kalite_kurallari.json` içinde `eylem` değerini `kabul` yapıp süreci yeniden çalıştırmak.
-Ambar oluştuktan sonra bunun için ambarın yeniden kurulması gerekebilir (ETL tasarımında ele alınacak).
+Ambar oluştuktan sonra bunun için ambar yeniden kurulmalıdır.
 
 ## Aşama 1'de uygulanan teknik kararlar
 

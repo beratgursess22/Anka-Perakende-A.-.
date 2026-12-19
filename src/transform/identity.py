@@ -4,7 +4,7 @@ Kimlik (siparis_no, satir_no, islem_tipi) olduğu için farklı siparişler ya d
 iade birbirinin tekrarı olamaz. Aynı kimlikte:
 
 - içerik ve zaman aynıysa TEKRAR (yazım ve biçim farkı sayılmaz),
-- iade ise ve zamanı öncekilerden farklıysa AYRI İADE (satılan adedi aşmadıkça),
+- iade ise ve zamanı öncekilerden farklıysa AYRI İADE (adet sınırı ``quarantine`` içindedir),
 - diğer her durumda ÇAKIŞMA: ilk gelen sayılır, sonrakiler silinmeden ayrı raporlanır.
 
 İadelerde benzersizlik kısıtı yoktur.
@@ -36,28 +36,36 @@ def _same_content(a: dict, b: dict) -> bool:
 
 
 def mark_repeats(sales: pd.DataFrame) -> pd.DataFrame:
-    """``sales`` ile aynı indekste ``tekrar`` (bool) ve ``cakisma`` (gerekçe) döndürür.
+    """``sales`` ile aynı indekste ``tekrar``, ``cakisma`` (gerekçe) ve ``eslesen``
+    (tekrar ya da çakışmanın karşılaştırıldığı ilk satırın indeksi) döndürür.
 
     Satır sırası önceliktir: önce gelen satır geçerli sayılır.
     """
-    out = pd.DataFrame({"tekrar": False, "cakisma": ""}, index=sales.index)
+    out = pd.DataFrame({"tekrar": False, "cakisma": "", "eslesen": None}, index=sales.index)
     repeated = sales[sales.duplicated(KEY, keep=False)]
     if repeated.empty:
         return out
-    singles = sales[sales["islem_tipi"] == "SATIS"].drop_duplicates(["siparis_no", "satir_no"])
-    sold = dict(zip(zip(singles["siparis_no"], singles["satir_no"]), singles["_adet"]))
+    # Hızlı yol: zamanı ve içeriği birebir aynı olanlar.
+    exact = KEY + CONTENT + ["_zaman"]
+    position = pd.Series(range(len(repeated)), index=repeated.index)
+    first = position.groupby([repeated[c] for c in exact], sort=False, dropna=False).transform("first")
+    copies = first != position
+    out.loc[copies[copies].index, "tekrar"] = True
+    out.loc[copies[copies].index, "eslesen"] = repeated.index[first[copies]]
+    rest = repeated[~copies]
+    rest = rest[rest.duplicated(KEY, keep=False)]
 
-    for (order, line, kind), group in repeated.groupby(KEY, sort=False):
-        kept: list[dict] = []
+    for (_, _, kind), group in rest.groupby(KEY, sort=False):
+        kept: list[tuple] = []
         for index, row in zip(group.index, group.to_dict("records")):
-            if any(_same_content(row, k) and _same_time(row, k) for k in kept):
-                out.at[index, "tekrar"] = True
+            same = next((i for i, k in kept if _same_content(row, k) and _same_time(row, k)), None)
+            if same is not None:
+                out.at[index, "tekrar"], out.at[index, "eslesen"] = True, same
                 continue
-            if kept and (kind != "IADE" or any(_same_time(row, k) for k in kept)):
+            clash = next((i for i, k in kept if kind != "IADE" or _same_time(row, k)), None)
+            if clash is not None:
                 out.at[index, "cakisma"] = "Aynı işlem kimliği, farklı içerik"
+                out.at[index, "eslesen"] = clash
                 continue
-            if kept and sum(k["_adet"] for k in kept) + row["_adet"] > sold.get((order, line), float("inf")):
-                out.at[index, "cakisma"] = "İadelerin toplamı satılan adedi aşıyor"
-                continue
-            kept.append(row)
+            kept.append((index, row))
     return out

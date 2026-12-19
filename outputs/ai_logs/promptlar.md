@@ -635,3 +635,126 @@ Konuşma kayıtlarını güncelle. Yapılan değişiklikleri commit et ancak Git
 Mevcut tasarım kararlarıyla çözülebilen konular için gereksiz yere onay isteme. Aşama 2 tamamlanınca tek bir sonuç raporu sun ve ETL aşamasına geçmeden önce onayımı bekle.
 [yapıştırılan metin sonu]
 ~~~~
+
+## Prompt 12 — 19.12.2026 13:29
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 3 — ETL Geliştirme ve İlk Veri Ambarı Yüklemesi
+Aşama 2 sonuçlarını genel olarak onaylıyorum. Star Schema ve boyutsal veri modelleme aşamasını tamamlanmış kabul ediyorum.
+1. Tasarım kararlarının onaylanması
+K13: Onaylıyorum. CRM'de bulunmayan müşterilerin geçerli satışları net satış hesaplamalarına dahil edilsin. Ancak bu müşteriler anonim müşterilerle karıştırılmasın. Kimlikleri doğrulanana kadar tekil müşteri hesaplamalarına dahil edilmesin. CRM kaydı sonradan geldiğinde mevcut satışların müşteri ilişkisi güncellenebilsin; satış kayıtları çoğaltılmasın.
+K14: Yüzdesel büyüme yaklaşımını koşullu olarak onaylıyorum. İş sorularının cevaplanması aşamasında hem TL bazında hem yüzdesel artış bazında hesaplama yap. Sonuçlar farklı kategoriler gösterirse nihai karar için bana bildir.
+K15: Onaylıyorum. Fact satırında işlem için kullanılan döviz kuru saklansın. Güncellenmiş kur dosyaları geçmiş satışları otomatik olarak değiştirmesin. Eksik kur nedeniyle reddedilen kayıtlar yeniden işlenebilsin. Doğrulanmış geçmiş kur düzeltmeleri için denetlenebilir bir güncelleme yöntemi oluştur.
+2. ETL implementasyonu
+Mevcut proje mimarisini, onaylanan K1–K15 kararlarını ve Star Schema tasarımını koruyarak gerçek ETL sürecini geliştir.
+Aşağıdaki komut eksiksiz çalışmalıdır:
+
+```
+python etl.py --girdi data/raw --ambar data/warehouse/anka.duckdb
+```
+
+`etl.py` giriş noktası olmalı, asıl iş mantığı mevcut src modüllerinde bulunmalıdır.
+ETL doğrudan ham veri kaynaklarını kullanmalıdır. data/cleaned ve data/exports dosyalarına bağımlı olmamalıdır.
+3. ETL işlem sırası
+
+* Girdi klasöründeki tüm uygun dosyaları keşfet.
+* Ham dosyaları oku.
+* Veri kaynaklarını doğrula.
+* Referans verilerini işle.
+* Ürün, şube, müşteri ve tarih boyutlarını oluştur veya güncelle.
+* CRM kayıtlarını tekil müşterilerle eşleştir.
+* Satış ve iade kayıtlarını temizle.
+* Tekrar ve çakışma kontrollerini uygula.
+* Veri kalitesi ve referans bütünlüğü kontrollerini uygula.
+* Geçerli kayıtları fact tablosuna yükle.
+* Karantina, ret ve düzeltme kayıtlarını sakla.
+* Zorunlu kontrol görünümlerini oluştur veya güncelle.
+* Satır mutabakatını ve parasal toplamları doğrula.
+* ETL işlem raporunu üret.
+
+4. E1–E6 eksikliklerinin giderilmesi
+Önceki bağımsız denetimde tespit edilen aşağıdaki sorunları gider:
+
+* E1: Satışı bulunmayan iadeler.
+* E2: Satılan adedi aşan iadeler.
+* E3: CRM'de bulunmayan müşteriler.
+* E4: Sıfır ve negatif adetler.
+* E5: Geçersiz indirim oranları.
+* E6: SATIS ve IADE dışındaki işlem tipleri.
+
+İade doğrulamalarında hem yeni dosyalardaki hem de mevcut ambardaki geçmiş satışlar ve iadeler dikkate alınmalıdır.
+Geçersiz işlemler fact tablosuna yüklenmemelidir. Eksik referans nedeniyle bekletilen işlemler, ilgili referans sağlandığında yeniden değerlendirilebilmelidir.
+Her senaryo için otomatik test oluştur.
+Dövizli işlemlerde temizleme kodu, belgelenen DECIMAL hassasiyeti ve veri ambarındaki hesaplamalar arasında tutarlılık sağla.
+5. Artımlı yükleme gereksinimleri
+ETL aşağıdaki özelliklere sahip olmalıdır:
+
+* Mevcut DuckDB dosyasını silmeden güncelleme.
+* Aynı girdilerle tekrar çalıştırıldığında satış toplamlarının değişmemesi.
+* Yeni ürün ve müşteri kayıtlarının boyutlara eklenmesi.
+* Yeni satış dosyalarının otomatik keşfedilmesi.
+* Subeler sayfası olmayan yeni ürün dosyalarının desteklenmesi.
+* Eski satışlara ilişkin yeni iadelerin işlenmesi.
+* Güncellenmiş kur ve tatil dosyalarının yönetilmesi.
+* Eksik referanslı kayıtların yeniden işlenmesi.
+* Önceden kabul edilen kayıtların çakışmalar nedeniyle otomatik değiştirilmemesi.
+* CRM eşlemelerinde aynı müşteriye ait kayıtların tutarlı ilişkilendirilmesi.
+* fact_tahmin tablosunun ve tahmin değerlerinin kesinlikle değiştirilmemesi.
+
+Dosya hash'i tek başına tekrar kontrol mekanizması olarak kullanılmamalıdır. İşlem bazlı tekrar tespiti de uygulanmalıdır.
+ETL başarısız olduğunda veri ambarının kısmen yüklenmiş ve tutarsız bir durumda kalmasını önlemek için uygun transaction yönetimi kullan.
+6. İlk gerçek veri ambarı yüklemesi
+ETL tamamlandıktan sonra gerçek Grup 08 ham verileriyle çalıştır.
+data/warehouse/anka.duckdb dosyasını oluştur ve veri ambarını doldur.
+Aşağıdaki referans değerleri doğrula:
+
+* Ham satış kaydı: 67.030
+* Fact tablosuna kabul edilen kayıt: 66.062
+* Tekrarlı satış: 958
+* Karantina kaydı: 10
+* Toplam net satış: 237.426.473,33 TL
+* Orijinal CRM kaydı: 2.049
+* Tekil CRM müşterisi: 1.998
+* Ürün: 77
+* Şube: 8
+* Tekil tatil günü: 38
+* Aylık döviz kuru: 30
+
+Özel anonim veya bilinmeyen müşteri boyut üyelerini tekil CRM müşteri sayısından ayrı değerlendir.
+Referans değerlerde fark oluşursa herhangi bir değeri zorla eşitleme. Farkın kaynağını araştır ve raporla.
+7. Kontrol çıktıları
+Hocanın zorunlu tuttuğu beş görünümün gerçek veriyle doğru sonuç verdiğini doğrula.
+Ayrıca data/exports altında şu denetim dosyalarını kod ile üret:
+
+* tablo_satir_sayilari.csv
+* aylik_net_satis.csv
+* sube_ay_net_satis.csv
+* aylik_islem_sayilari.csv
+* urun_kontrol.csv
+* musteri_kontrol.csv
+* etl_mutabakat.csv
+
+Aylık net satış çıktısı Ocak 2023 – Haziran 2025 dönemindeki 30 ayı kapsamalıdır.
+8. İlk entegrasyon testleri
+
+* Boş ambar ile ilk yükleme.
+* Aynı ham dosyalarla ETL'in ikinci kez çalıştırılması.
+* Fact satır sayısı ve net satış toplamlarının değişmemesi.
+* Boyut ve referans bütünlüğü.
+* Karantina ve ret kayıtlarının korunması.
+* Beş zorunlu kontrol görünümünün doğruluğu.
+* Tahmin tablosunun ETL'den etkilenmemesi.
+* Başarısız yüklemede transaction bütünlüğünün korunması.
+
+Mevcut 130 testi de yeniden çalıştır.
+Daha kapsamlı sentetik Temmuz 2025 ve artımlı yükleme stres testlerini sonraki aşamada yapacağız.
+9. Belgeler ve teslim
+README.md, CALISTIR.md, architecture.md ve decisions.md dosyalarını güncelle.
+ETL sürecinin nasıl çalıştığını, veri kaynaklarının işlenme sırasını ve artımlı yükleme mantığını docs/etl.md dosyasında açıkla.
+Konuşma kayıtlarını güncelle. Ham ve temizlenmiş verileri, müşteri bilgisi içeren çıktıları ve DuckDB dosyasını Git'e ekleme.
+Bu aşamada tahmin modeli veya dashboard geliştirmesine başlama. Altı iş sorusunun nihai cevaplarına geçme.
+Aşama tamamlandığında oluşturulan dosyaları, veri ambarındaki tablo sayılarını, toplam net satışları, ETL test sonuçlarını, kalan riskleri ve onay gerektiren kararları Türkçe raporla.
+Commit at ancak push yapma.
+[yapıştırılan metin sonu]
+~~~~

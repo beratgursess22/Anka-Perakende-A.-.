@@ -67,7 +67,7 @@ def test_several_returns_of_one_sale_are_all_valid_up_to_sold_quantity(tmp_path)
              line(kind="IADE", qty=2, when="2025-06-05 09:00:00"),
              line(kind="IADE", qty=2, when="2025-06-05 15:00:00"),
              line(kind="IADE", qty=2, when="2025-06-09 09:00:00")]
-    assert states(tmp_path, lines) == ["kabul", "kabul", "kabul", "cakisma"]
+    assert states(tmp_path, lines) == ["kabul", "kabul", "kabul", "reddedildi"]  # E2
 
 
 def test_try_sales_do_not_need_exchange_rates(tmp_path):

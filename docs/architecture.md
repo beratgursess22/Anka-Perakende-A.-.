@@ -1,6 +1,6 @@
 # Sistem Mimarisi
 
-Durum: Aşama 2 (yıldız şema) tamamlandı, onay bekliyor; ETL henüz yazılmadı. Aşağıdaki akış hedef mimaridir.
+Durum: Aşama 3 (ETL) tamamlandı; ayrıntı [etl.md](etl.md). Tahmin ve dashboard henüz yazılmadı.
 Veri modeli: [data_model.md](data_model.md), [granularity.md](granularity.md).
 
 ## Veri akışı
@@ -24,12 +24,12 @@ flowchart LR
 
 | Bileşen | Sorumluluk | Yapmadığı | Durum |
 |---|---|---|---|
-| `etl.py` | Argümanları okur, adımları sırayla çağırır, günlük tutar | İş mantığı; `fact_tahmin`'e erişim | İskelet |
+| `etl.py` | Argümanları okur, adımları sırayla çağırır, günlük tutar | İş mantığı; `fact_tahmin`'e erişim | Hazır (Aşama 3) |
 | `tahmin.py` | `src/forecasting` çağırır, `fact_tahmin`'i yazar | Diğer tabloları değiştirme | İskelet |
 | `src/extract` | Dosya keşfi, kodlama tespiti, ham okuma | Değer dönüştürme | Hazır |
 | `src/transform` | Tarih, şube, metin, iletişim normalizasyonu; kişi eşleme | Ambara yazma | Saf fonksiyonlar hazır |
 | `src/validation` | Kalite kontrolleri, profil, raporlar; ileride yükleme öncesi kurallar | Veriyi sessizce düzeltme | Keşif kısmı hazır |
-| `src/load` | Artımlı, idempotent yükleme; referans bütünlüğü | Temizleme kuralı tanımlama | Aşama 3 |
+| `src/load` | Artımlı, idempotent yükleme; referans bütünlüğü | Temizleme kuralı tanımlama | Hazır |
 | `src/analytics` | Altı iş sorusu, `cevaplar.json` | Sayıları elle yazma | Aşama 4 |
 | `src/forecasting` | Modeller, geçmiş dönem testi | ETL | Aşama 5 |
 | `dashboard/` | Ambarı salt okunur sorgulayan sayfalar | Hesap mantığını kopyalama | Aşama 6 |
@@ -62,9 +62,7 @@ denetim için yazar; ETL bu dosyaları **okumaz**.
 2. Ürün, şube, müşteri, kur ve tatil tabloları ambardakilerle birleştirilir (`load_dataset(known=...)`).
 3. Bekleyen reddedilmiş satırlar (`pending=...`) ve yeni satışlar birlikte sınıflandırılır.
 
-Aşama 2'de ambarda kalıcı bir reddedilen/çakışan satır tablosu gerekir. Yeni satırın ambardaki
-işlemle tekrar ya da çakışma olup olmadığı da aynı `transform/identity.py` kurallarıyla denetlenecektir;
-bu bağlantı henüz yazılmadı.
+Ambardaki kabul edilmiş işlemler aynı `transform/identity.py` kurallarıyla karşılaştırılır.
 
 ## Artımlı yükleme ve çakışma tasarımı (K12, Aşama 2 girdisi)
 
@@ -79,11 +77,10 @@ bu bağlantı henüz yazılmadı.
 - Gerekli testler: aynı klasörü iki kez yükleme; alfabetik olarak önce gelen yeni dosyanın geçmişi
   değiştirmemesi; ikinci kısmi iadenin eklenmesi.
 
-## ETL aşamasında giderilecek doğrulama görevleri
+## ETL aşamasında giderilen doğrulama görevleri
 
-Bağımsız incelemede bildirildi ve sentetik veriyle doğrulandı (19.12.2026): aşağıdaki satırlar bugün
-**kabul** ediliyor. Mevcut ham veride bilinen toplamları değiştirmiyorlar; yeni dosyalarda değiştirebilirler.
-Her görevin otomatik testi ETL aşamasında eklenecek.
+Bağımsız incelemede bildirilen açıklar (19.12.2026) Aşama 3'te kapatıldı; her biri `tests/test_etl.py`
+içinde sentetik veriyle sınanır.
 
 | No | Açık | ETL'de beklenen davranış |
 |---|---|---|
@@ -94,7 +91,7 @@ Her görevin otomatik testi ETL aşamasında eklenecek.
 | E5 | İndirim oranı 0–1 aralığı dışında | Reddedilir ve gerekçesiyle saklanır |
 | E6 | `SATIS` / `IADE` dışındaki işlem tipi | Reddedilir; bugün temizlemede iade gibi eksi tutarla hesaplanıyor |
 
-E3'te satır ciroya katılır ve işaretlenir (K13, onay bekliyor).
+E3'te satır ciroya katılır ve işaretlenir (K13).
 
 ## Uyarı seviyeleri
 
@@ -113,7 +110,7 @@ dışarıda tutulur.
 
 Ambar tabloları `sql/schema.sql` içindedir (`etl_red`, `etl_cakisma`, `etl_mutabakat`, `etl_duzeltme`,
 `etl_uyari`). Karantina satırları `fact_satis` tablosuna girmez; kontrol görünümleri, iş soruları ve tahmin
-onları göremez. ETL yazılana kadar kayıtlar `data/rejected/karantina.csv` dosyasındadır.
+onları göremez.
 
 ## Yeni veri geldiğinde dikkat edilecekler
 

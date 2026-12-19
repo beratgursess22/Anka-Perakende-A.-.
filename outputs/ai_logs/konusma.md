@@ -1376,3 +1376,250 @@ Mevcut tasarım kararlarıyla çözülebilen konular için gereksiz yere onay is
 > Araç — Read: ~/Desktop/Anka-Perakende-A.-./docs/star_schema.png
 
 > Araç — Bash: Refresh log, stage and scan for personal data
+
+**Claude (13:23):**
+
+Tarama betiği yeni ikili dosyaları (PNG, PDF) metin gibi okumaya çalışınca durdu. Bunlar yalnız şema çizimi; onları atlayıp taramayı yeniden çalıştırıyorum.
+
+> Araç — Bash: Skip binary files and rescan staged content
+
+> Araç — Bash: Commit phase two without pushing
+
+**Claude (13:24):**
+
+# Aşama 2 tamamlandı: onayını bekliyorum
+
+Yıldız şema, kontrol görünümleri, diyagram ve belgeler hazır; **130 testin tamamı geçti** (90 eski, 40 yeni). Commit `1795b16` atıldı, push etmedim (yerelde 3 commit bekliyor). Gerçek ambar doldurulmadı; ETL, cevaplar, tahmin ve dashboard'a başlamadım.
+
+## 1. Veri modeli
+[Diyagram (PDF)](docs/star_schema.pdf): 1. sayfa yıldız şema, 2. sayfa denetim tabloları. Merkezde `fact_satis`, çevresinde `dim_tarih`, `dim_urun`, `dim_sube`, `dim_musteri` ve `musteri_esleme` var.
+
+## 2. Tablolar
+| Grup | Tablolar |
+|---|---|
+| Yıldız | yukarıdaki 6 tablo |
+| Referans | `ref_kur`, `ref_tatil` |
+| ETL izleme | `etl_calistirma`, `etl_kaynak_dosya`, `etl_mutabakat` |
+| Denetim | `etl_red` (karantina ve ret), `etl_cakisma`, `etl_duzeltme`, `etl_uyari` |
+| Tahmin | `fact_tahmin`, yalnız `tahmin.py` için ayrı SQL dosyasında |
+
+Her tablonun amacı, anahtarları, kısıtları, yükleme stratejisi ve sütunları [data_model.md](docs/data_model.md) dosyasında.
+
+## 3. Granülarite
+`fact_satis`'te bir satır **tek bir işlem olayıdır**: bir sipariş satırının satışı ya da o satışa ait tek bir iade. En ayrıntılı seviye olduğu için kategori, sipariş ve kısmi iade bilgisi kaybolmuyor. Gerekçe [granularity.md](docs/granularity.md) dosyasında.
+
+## 4. İlişkiler
+- Boyutlar → fact: 1:N, yabancı anahtarlı. `dim_musteri` → `musteri_esleme`: 1:N.
+- Satış başına bir satış satırı zorlanıyor; iadelere benzersizlik kısıtı yok.
+- **İade → satış bağı yabancı anahtar değil.** DuckDB bu durumda satışın müşteri anahtarını güncelletmiyor; sonradan gelen müşteriyi bağlayamazdık. Bağı iki kalite görünümü denetliyor.
+
+## 5. Kontrol görünümleri
+Beş görünüm de [views.sql](sql/views.sql) içinde; sütun adları ve tipleri testle doğrulandı.
+
+## 6. Altı iş sorusu
+Altısı da [is_sorulari.sql](sql/is_sorulari.sql) ile cevaplanabiliyor ve sentetik veriyle test edildi. Sipariş satırı ile sipariş sayısı ayrılıyor, iade oranında iki tutar ayrı toplanıyor, satışsız günler takvimden geliyor. **Gerçek cevaplar hesaplanmadı.**
+
+## 7. Dosyalar
+- **Yeni:** `sql/tahmin_schema.sql`, `sql/is_sorulari.sql`, iki belge, PNG ve PDF diyagramlar, `tools/sema_belgele.py`, `tests/test_schema.py`, `tests/test_views.py`, `tests/warehouse_helpers.py`.
+- **Güncellenen:** `schema.sql`, `views.sql`, `architecture.md`, `decisions.md`, `para_hassasiyeti.md`, `README.md`, `CALISTIR.md`, konuşma kayıtları (bu cevap hariç).
+
+## 8. Testler
+Şemanın yeniden çalıştırılması veriyi ve tahminleri koruyor. Geçersiz satırlar (sıfır adet, %100'ü aşan indirim, geçersiz işlem tipi) reddediliyor. Aynı güne iki tatil satışları çoğaltmıyor.
+
+## 9. Tasarım kararları
+- Yıldız şema; boyutlarda son değer üzerine yazılıyor (tarihçe tutulmuyor).
+- Uygulanan kur fact satırında saklanıyor.
+- Ambarda 2.049 CRM kaydı ile 1.998 kişi ayrı duruyor. Anonim ve CRM'de bulunamayan müşteri ayrı iki üye.
+
+## 10. Kalan riskler ve onayın gereken kararlar
+**Riskler:**
+- Şema gerçek veriyle henüz denenmedi; bir kısıt beklenmedik bir satırı reddederse ETL aşamasında ortaya çıkar.
+- Şema var olan tabloyu değiştirmiyor; sütun değişirse eski ambar yeniden kurulmalı.
+- Temizleme kodu döviz tutarlarını belgede yazandan farklı yuvarlıyor (bu veride döviz satırı yok). ETL'de düzeltilecek.
+
+| No | Karar (önerim) | Alternatif |
+|---|---|---|
+| K13 | CRM'de olmayan müşterinin satışı ciroya katılır, işaretlenir | Satırı reddetmek |
+| K14 | 2. soruda "en çok artan", yüzde artışa göre seçilir | TL artışına göre |
+| K15 | Güncellenen kur dosyası yüklenmiş satışları değiştirmez | Yeniden hesaplamak |
+
+K13–K15'i önerdiğim şekilde onaylayıp ETL aşamasına geçmemi ister misin?
+
+## Prompt 12 — 19.12.2026 13:29
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 3 — ETL Geliştirme ve İlk Veri Ambarı Yüklemesi
+Aşama 2 sonuçlarını genel olarak onaylıyorum. Star Schema ve boyutsal veri modelleme aşamasını tamamlanmış kabul ediyorum.
+1. Tasarım kararlarının onaylanması
+K13: Onaylıyorum. CRM'de bulunmayan müşterilerin geçerli satışları net satış hesaplamalarına dahil edilsin. Ancak bu müşteriler anonim müşterilerle karıştırılmasın. Kimlikleri doğrulanana kadar tekil müşteri hesaplamalarına dahil edilmesin. CRM kaydı sonradan geldiğinde mevcut satışların müşteri ilişkisi güncellenebilsin; satış kayıtları çoğaltılmasın.
+K14: Yüzdesel büyüme yaklaşımını koşullu olarak onaylıyorum. İş sorularının cevaplanması aşamasında hem TL bazında hem yüzdesel artış bazında hesaplama yap. Sonuçlar farklı kategoriler gösterirse nihai karar için bana bildir.
+K15: Onaylıyorum. Fact satırında işlem için kullanılan döviz kuru saklansın. Güncellenmiş kur dosyaları geçmiş satışları otomatik olarak değiştirmesin. Eksik kur nedeniyle reddedilen kayıtlar yeniden işlenebilsin. Doğrulanmış geçmiş kur düzeltmeleri için denetlenebilir bir güncelleme yöntemi oluştur.
+2. ETL implementasyonu
+Mevcut proje mimarisini, onaylanan K1–K15 kararlarını ve Star Schema tasarımını koruyarak gerçek ETL sürecini geliştir.
+Aşağıdaki komut eksiksiz çalışmalıdır:
+
+```
+python etl.py --girdi data/raw --ambar data/warehouse/anka.duckdb
+```
+
+`etl.py` giriş noktası olmalı, asıl iş mantığı mevcut src modüllerinde bulunmalıdır.
+ETL doğrudan ham veri kaynaklarını kullanmalıdır. data/cleaned ve data/exports dosyalarına bağımlı olmamalıdır.
+3. ETL işlem sırası
+
+* Girdi klasöründeki tüm uygun dosyaları keşfet.
+* Ham dosyaları oku.
+* Veri kaynaklarını doğrula.
+* Referans verilerini işle.
+* Ürün, şube, müşteri ve tarih boyutlarını oluştur veya güncelle.
+* CRM kayıtlarını tekil müşterilerle eşleştir.
+* Satış ve iade kayıtlarını temizle.
+* Tekrar ve çakışma kontrollerini uygula.
+* Veri kalitesi ve referans bütünlüğü kontrollerini uygula.
+* Geçerli kayıtları fact tablosuna yükle.
+* Karantina, ret ve düzeltme kayıtlarını sakla.
+* Zorunlu kontrol görünümlerini oluştur veya güncelle.
+* Satır mutabakatını ve parasal toplamları doğrula.
+* ETL işlem raporunu üret.
+
+4. E1–E6 eksikliklerinin giderilmesi
+Önceki bağımsız denetimde tespit edilen aşağıdaki sorunları gider:
+
+* E1: Satışı bulunmayan iadeler.
+* E2: Satılan adedi aşan iadeler.
+* E3: CRM'de bulunmayan müşteriler.
+* E4: Sıfır ve negatif adetler.
+* E5: Geçersiz indirim oranları.
+* E6: SATIS ve IADE dışındaki işlem tipleri.
+
+İade doğrulamalarında hem yeni dosyalardaki hem de mevcut ambardaki geçmiş satışlar ve iadeler dikkate alınmalıdır.
+Geçersiz işlemler fact tablosuna yüklenmemelidir. Eksik referans nedeniyle bekletilen işlemler, ilgili referans sağlandığında yeniden değerlendirilebilmelidir.
+Her senaryo için otomatik test oluştur.
+Dövizli işlemlerde temizleme kodu, belgelenen DECIMAL hassasiyeti ve veri ambarındaki hesaplamalar arasında tutarlılık sağla.
+5. Artımlı yükleme gereksinimleri
+ETL aşağıdaki özelliklere sahip olmalıdır:
+
+* Mevcut DuckDB dosyasını silmeden güncelleme.
+* Aynı girdilerle tekrar çalıştırıldığında satış toplamlarının değişmemesi.
+* Yeni ürün ve müşteri kayıtlarının boyutlara eklenmesi.
+* Yeni satış dosyalarının otomatik keşfedilmesi.
+* Subeler sayfası olmayan yeni ürün dosyalarının desteklenmesi.
+* Eski satışlara ilişkin yeni iadelerin işlenmesi.
+* Güncellenmiş kur ve tatil dosyalarının yönetilmesi.
+* Eksik referanslı kayıtların yeniden işlenmesi.
+* Önceden kabul edilen kayıtların çakışmalar nedeniyle otomatik değiştirilmemesi.
+* CRM eşlemelerinde aynı müşteriye ait kayıtların tutarlı ilişkilendirilmesi.
+* fact_tahmin tablosunun ve tahmin değerlerinin kesinlikle değiştirilmemesi.
+
+Dosya hash'i tek başına tekrar kontrol mekanizması olarak kullanılmamalıdır. İşlem bazlı tekrar tespiti de uygulanmalıdır.
+ETL başarısız olduğunda veri ambarının kısmen yüklenmiş ve tutarsız bir durumda kalmasını önlemek için uygun transaction yönetimi kullan.
+6. İlk gerçek veri ambarı yüklemesi
+ETL tamamlandıktan sonra gerçek Grup 08 ham verileriyle çalıştır.
+data/warehouse/anka.duckdb dosyasını oluştur ve veri ambarını doldur.
+Aşağıdaki referans değerleri doğrula:
+
+* Ham satış kaydı: 67.030
+* Fact tablosuna kabul edilen kayıt: 66.062
+* Tekrarlı satış: 958
+* Karantina kaydı: 10
+* Toplam net satış: 237.426.473,33 TL
+* Orijinal CRM kaydı: 2.049
+* Tekil CRM müşterisi: 1.998
+* Ürün: 77
+* Şube: 8
+* Tekil tatil günü: 38
+* Aylık döviz kuru: 30
+
+Özel anonim veya bilinmeyen müşteri boyut üyelerini tekil CRM müşteri sayısından ayrı değerlendir.
+Referans değerlerde fark oluşursa herhangi bir değeri zorla eşitleme. Farkın kaynağını araştır ve raporla.
+7. Kontrol çıktıları
+Hocanın zorunlu tuttuğu beş görünümün gerçek veriyle doğru sonuç verdiğini doğrula.
+Ayrıca data/exports altında şu denetim dosyalarını kod ile üret:
+
+* tablo_satir_sayilari.csv
+* aylik_net_satis.csv
+* sube_ay_net_satis.csv
+* aylik_islem_sayilari.csv
+* urun_kontrol.csv
+* musteri_kontrol.csv
+* etl_mutabakat.csv
+
+Aylık net satış çıktısı Ocak 2023 – Haziran 2025 dönemindeki 30 ayı kapsamalıdır.
+8. İlk entegrasyon testleri
+
+* Boş ambar ile ilk yükleme.
+* Aynı ham dosyalarla ETL'in ikinci kez çalıştırılması.
+* Fact satır sayısı ve net satış toplamlarının değişmemesi.
+* Boyut ve referans bütünlüğü.
+* Karantina ve ret kayıtlarının korunması.
+* Beş zorunlu kontrol görünümünün doğruluğu.
+* Tahmin tablosunun ETL'den etkilenmemesi.
+* Başarısız yüklemede transaction bütünlüğünün korunması.
+
+Mevcut 130 testi de yeniden çalıştır.
+Daha kapsamlı sentetik Temmuz 2025 ve artımlı yükleme stres testlerini sonraki aşamada yapacağız.
+9. Belgeler ve teslim
+README.md, CALISTIR.md, architecture.md ve decisions.md dosyalarını güncelle.
+ETL sürecinin nasıl çalıştığını, veri kaynaklarının işlenme sırasını ve artımlı yükleme mantığını docs/etl.md dosyasında açıkla.
+Konuşma kayıtlarını güncelle. Ham ve temizlenmiş verileri, müşteri bilgisi içeren çıktıları ve DuckDB dosyasını Git'e ekleme.
+Bu aşamada tahmin modeli veya dashboard geliştirmesine başlama. Altı iş sorusunun nihai cevaplarına geçme.
+Aşama tamamlandığında oluşturulan dosyaları, veri ambarındaki tablo sayılarını, toplam net satışları, ETL test sonuçlarını, kalan riskleri ve onay gerektiren kararları Türkçe raporla.
+Commit at ancak push yapma.
+[yapıştırılan metin sonu]
+~~~~
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Probe transactions and check raw data
+
+**Claude (13:31):**
+
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+> Araç — Bash: Isolate which updates violate foreign keys
+
+> Araç — Bash: Test removing table-level check constraints
+
+> Araç — Bash: Fix schema constraints and verify updates
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Add E1-E6 checks and run existing tests
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Write ETL loader and run first load
+
+> Araç — Bash: Fix row iteration and rerun ETL
+
+> Araç — Bash: Run ETL again and check warehouse values
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Write corrections and integration tests
+
+> Araç — Bash: Inspect unique customer query and tests
+
+> Araç — Bash: Run all tests and independent cleaned export
+
+**Claude (13:36):**
+
+Testlerin tamamı geçti (155). Şimdi ambarı sıfırdan kurup beş kontrol görünümünü bağımsız temizleme çıktısıyla karşılaştırıyorum.
+
+> Araç — Bash: Rebuild warehouse and cross-check five views
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Read run docs and regenerate schema docs
+
+> Araç — Bash: Read architecture, decisions and data model
+
+> Araç — Bash: Delete temporary exports and read docs
+
+> Araç — Bash: Read docs and regenerate schema documentation
+
+> Araç — Bash: Delete the two temporary export folders
+
+> Araç — Bash: Write ETL doc and update project docs
+
+> Araç — Bash: Run tests, update logs, stage and scan
