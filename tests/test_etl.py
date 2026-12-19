@@ -318,3 +318,14 @@ def test_command_line_writes_exports_and_reports_failure(project, tmp_path):
     empty = tmp_path / "bos"
     empty.mkdir()
     assert etl.main(["--girdi", str(empty), "--ambar", str(project.db)]) == 1
+
+
+def test_folder_with_only_new_sales_uses_references_in_warehouse(project):
+    project.sales([line("S1", qty=2)])
+    project.run()
+    for path in project.raw.iterdir():
+        path.unlink()
+    project.sales([line("S1", kind="IADE", when="2025-06-07 09:00:00"), line("S2", customer="2")],
+                  "satislar_temmuz.csv")
+    assert project.run().added_rows == 2
+    assert project.rejected() == []
