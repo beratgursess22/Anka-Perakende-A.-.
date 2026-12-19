@@ -9,7 +9,7 @@ Veri tamamen sentetiktir.
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 1 | Mimari, veri keşfi, kalite analizi, K1–K5 kararları | Tamamlandı |
-| 1.1 | Veri temizleme ve doğrulama | Tamamlandı |
+| 1.1 | Veri temizleme ve doğrulama | Kapatıldı; E1–E6 doğrulamaları ETL aşamasında ([ayrıntı](docs/architecture.md)) |
 | 2 | Yıldız şema | Başlamadı |
 | 3 | ETL ve ambar | Başlamadı |
 | 4 | İş soruları | Başlamadı |

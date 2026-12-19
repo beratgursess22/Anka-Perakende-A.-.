@@ -448,3 +448,17 @@ Bu doğrulama eksiklerini ETL aşamasında giderilecek görevler olarak kaydet. 
 Veri temizleme aşamasını yeniden açma ve gereksiz mimari değişiklik yapma.
 [yapıştırılan metin sonu]
 ~~~~
+
+## Prompt 10 — 19.12.2026 13:08
+
+~~~~text
+Onaylıyorum. data/raw içerisindeki değişmiş dört dosyayı hocanın verdiği orijinal grup_08 paketindeki dosyalarla değiştir.
+
+Bağımsız kontrolde orijinal dosyalar geri yüklendiğinde çalıştırılan 88 testin tamamı geçti. Ayrıca yeniden üretilen 11 CSV dosyasının tüm değerlerinin mevcut temiz çıktılarla birebir eşleştiği doğrulandı.
+
+Ham dosyaların SHA-256 değerlerini orijinalleriyle karşılaştır ve tüm testleri yeniden çalıştır.
+
+Veri temizleme aşamasını artık kapatıyoruz. Belgelenen E1–E6 eksiklerini ETL aşamasında ele al.
+
+Commit at ancak push yapma.
+~~~~

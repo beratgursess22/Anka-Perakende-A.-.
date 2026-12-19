@@ -1087,3 +1087,58 @@ Bozulma ZIP'e özgü değil, yerel dosyalarda da var; iddia doğru. Yeniden üre
 > Araç — Bash: Reproduce reported validation gaps
 
 > Araç — Bash: Record ETL tasks, refresh log and commit
+
+**Claude (13:04):**
+
+Temiz çıktıları yeniden ürettim ve 11 CSV'nin tamamında her satırın beklenen sütun sayısında olduğunu doğruladım. Ancak **`data/raw` içindeki dosyalar da değiştirilmiş**; bu yüzden şu an 89 test geçiyor, 1 test (`test_dq20`, tatiller) kalıyor.
+
+## Ne olmuş?
+Sorun kodda değil: dosyalar 19 Aralık'ta yeniden kaydedilmiş. İzler, noktalı virgül ayraçlı bir Excel'i (Türkçe bölge ayarı) gösteriyor.
+
+| `data/raw` dosyası | Orijinale göre |
+|---|---|
+| `resmi_tatiller.csv` | 3 satır bozulmuş |
+| `satislar.csv`, `doviz_kurlari.csv` | yalnız satır sonları değişmiş |
+| `urunler_subeler.xlsx` | yeniden kaydedilmiş, hücreler aynı |
+
+Ham dosyalara dokunmadım. Temiz çıktıları orijinal `~/Desktop/grup_08` klasöründen ürettim: 66.062 satır, 237.426.473,33 TL, 38 tatil günü.
+
+## ETL görevleri
+Bildirdiğin altı açığın hepsini sentetik veriyle doğruladım ve [architecture.md](docs/architecture.md) dosyasına E1–E6 olarak yazdım; testleri ETL aşamasında eklenecek.
+- E1 ve E2'de ambardaki geçmiş satışlar dikkate alınacak.
+- E3'te bilinmeyen müşteri anonim sayılmayacak. Bu satırın ciroya girip girmeyeceği o aşamada karara bağlanacak.
+- Geçersiz işlem tipi yalnız kabul edilmekle kalmıyor, iade gibi **eksi** hesaplanıyor (E6).
+
+Veri temizlemeyi yeniden açmadım. Commit `9321eef` imzasız atıldı, push etmedim.
+
+ZIP'i yeniden oluşturman gerekecek. Önce ham dosyalar düzelmeli, ve CSV'leri Excel'de açıp kaydetmemelisin (bunu `CALISTIR.md` dosyasına da ekledim).
+
+`data/raw` içindeki dört dosyayı `~/Desktop/grup_08` klasöründeki orijinallerle değiştirmemi onaylıyor musun?
+
+## Prompt 10 — 19.12.2026 13:08
+
+~~~~text
+Onaylıyorum. data/raw içerisindeki değişmiş dört dosyayı hocanın verdiği orijinal grup_08 paketindeki dosyalarla değiştir.
+
+Bağımsız kontrolde orijinal dosyalar geri yüklendiğinde çalıştırılan 88 testin tamamı geçti. Ayrıca yeniden üretilen 11 CSV dosyasının tüm değerlerinin mevcut temiz çıktılarla birebir eşleştiği doğrulandı.
+
+Ham dosyaların SHA-256 değerlerini orijinalleriyle karşılaştır ve tüm testleri yeniden çalıştır.
+
+Veri temizleme aşamasını artık kapatıyoruz. Belgelenen E1–E6 eksiklerini ETL aşamasında ele al.
+
+Commit at ancak push yapma.
+~~~~
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Restore four raw files and compare hashes
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Run the full test suite
+
+> Araç — Bash: Rebuild outputs elsewhere and compare byte by byte
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Mark phase closed and commit without pushing
