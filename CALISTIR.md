@@ -19,6 +19,14 @@ python etl.py --girdi data/raw --ambar data/warehouse/anka.duckdb
 Aynı komut yeni dosyalarla tekrar çalıştırılır (artımlı). Denetim CSV'leri `data/exports/`, koşu raporu
 `outputs/logs/` altına yazılır. Ayrıntı ve onaylı düzeltme komutları: [docs/etl.md](docs/etl.md).
 
+Çıkış kodu: `0` tamam; `1` yükleme başarısız, veri yazılmadı; `2` veri yazıldı ama CSV/rapor üretilemedi.
+
+Temmuz 2025 senaryo testleri (geçici ambarlarda çalışır, `data/warehouse` değişmez):
+
+```bash
+python -m pytest tests/test_temmuz_2025.py
+```
+
 ## Denetim ve belge komutları
 
 Temizlenmiş denetim dosyaları (`data/cleaned/`, `data/rejected/`; git dışı):

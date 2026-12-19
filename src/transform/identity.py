@@ -11,8 +11,20 @@ iade birbirinin tekrarı olamaz. Aynı kimlikte:
 """
 import pandas as pd
 
+# Ham dosya sütunları: reddedilen satır bunlarla, hiç değiştirilmeden saklanır.
+RAW_COLUMNS = ["siparis_no", "satir_no", "tarih", "sube_kodu", "musteri_id", "urun_kodu",
+               "islem_tipi", "adet", "birim_fiyat", "para_birimi", "indirim_orani", "odeme_tipi"]
+
+
+def customer_key(value) -> str:
+    """"001", " 1 " ve "1.0" aynı CRM numarasıdır; sayı olmayan değer yalnız kırpılır."""
+    text = str(value).strip()
+    whole, _, rest = text.partition(".")
+    return str(int(whole)) if whole.isdigit() and not rest.strip("0") else text
+
+
 KEY = ["siparis_no", "satir_no", "islem_tipi"]
-CONTENT = ["_sube", "musteri_id", "urun_kodu", "_adet", "_fiyat", "_indirim",
+CONTENT = ["_sube", "_musteri", "urun_kodu", "_adet", "_fiyat", "_indirim",
            "odeme_tipi", "para_birimi"]
 DATE_ONLY = {"iso", "noktali", "turkce_ay"}
 MINUTE = "noktali_saatli"
@@ -42,6 +54,8 @@ def mark_repeats(sales: pd.DataFrame) -> pd.DataFrame:
     Satır sırası önceliktir: önce gelen satır geçerli sayılır.
     """
     out = pd.DataFrame({"tekrar": False, "cakisma": "", "eslesen": None}, index=sales.index)
+    if "_musteri" not in sales:
+        sales = sales.assign(_musteri=sales["musteri_id"].map(customer_key))
     repeated = sales[sales.duplicated(KEY, keep=False)]
     if repeated.empty:
         return out

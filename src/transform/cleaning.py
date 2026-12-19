@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.transform.identity import RAW_COLUMNS
 from src.transform.normalize import match_key, parse_date, turkish_lower
 
 REFERENCE_FILE = Path(__file__).resolve().parents[2] / "config" / "referans.json"
@@ -47,6 +48,12 @@ def iso_date(value: str) -> str:
     return f"{parsed[0]:%Y-%m-%d}" if parsed else ""
 
 
+def whole_year(values: pd.Series) -> pd.Series:
+    """Geçersiz doğum yılı boş bırakılır."""
+    number = pd.to_numeric(values, errors="coerce")
+    return number.where(number.between(1900, 2100) & (number % 1 == 0)).astype("Int64")
+
+
 def clean_customers(customers: pd.DataFrame, reference: dict) -> pd.DataFrame:
     """Her CRM kaydı bir satır kalır; birleştirme eşleme tablosundadır.
 
@@ -71,7 +78,7 @@ def clean_customers(customers: pd.DataFrame, reference: dict) -> pd.DataFrame:
         "eposta": c["_eposta"],
         "telefon": c["_telefon"],
         "kayit_tarihi": registered,
-        "dogum_yili": c["dogum_yili"].astype("Int64"),
+        "dogum_yili": whole_year(c["dogum_yili"]),
         "cinsiyet": c["cinsiyet"],
         "taninmayan": unrecognised,
         "ad_soyad_ham": c["ad_soyad"],
@@ -99,7 +106,7 @@ def clean_products(products: pd.DataFrame, reference: dict) -> pd.DataFrame:
     out = p.copy()
     out["kategori"] = category.fillna(p["kategori"])
     out["kategori_ham"] = p["kategori"]
-    out["lansman_tarihi"] = pd.to_datetime(out["lansman_tarihi"]).dt.strftime("%Y-%m-%d")
+    out["lansman_tarihi"] = pd.to_datetime(out["lansman_tarihi"], errors="coerce").dt.strftime("%Y-%m-%d")
     out["taninmayan"] = _fixes({"kategori": category.isna()}, p.index)
     out["duzeltmeler"] = _fixes({"kategori": out["kategori"] != p["kategori"]}, p.index)
     return out.reset_index(drop=True)
@@ -112,7 +119,7 @@ def clean_branches(branches: pd.DataFrame, period_start: str) -> pd.DataFrame:
     text = ["sube_kodu", "sube_adi", "sehir", "ilce", "bolge"]
     for column in text:
         out[column] = out[column].str.strip()
-    opened = pd.to_datetime(out["acilis_tarihi"])
+    opened = pd.to_datetime(out["acilis_tarihi"], errors="coerce")
     out["acilis_tarihi"] = opened.dt.strftime("%Y-%m-%d")
     out["donem_icinde_acildi"] = opened >= pd.Timestamp(period_start)
     out["duzeltmeler"] = _fixes({c: out[c] != b[c] for c in text}, b.index)
@@ -149,7 +156,8 @@ def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
     usd = s["para_birimi"] == "USD"
     rate[usd] = month[usd].map(by_month)
 
-    numbers = pd.to_numeric(s["musteri_id"], errors="coerce").astype("Int64")
+    numbers = pd.to_numeric(s["_musteri"], errors="coerce").astype("Int64")
+    raw = pd.DataFrame(s["_ham"].tolist(), columns=RAW_COLUMNS, index=s.index)
     person = dict(zip(customer_map["musteri_no"], customer_map["kisi_no"]))
     price = s["_fiyat_duzeltilmis"].map("{:.2f}".format)
     price_tl = [Decimal(p) * Decimal(r) for p, r in zip(price, rate)]
@@ -169,7 +177,7 @@ def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
         "sube_kodu": s["_sube"],
         "sube_kodu_ham": s["sube_kodu"],
         "musteri_no": numbers,
-        "anonim": s["musteri_id"] == "ANONIM",
+        "anonim": s["_musteri"] == "ANONIM",
         "kisi_no": numbers.map(person).astype("Int64"),
         "crm_kaydi_yok": numbers.notna() & ~numbers.isin(customer_map["musteri_no"]),
         "urun_kodu": s["urun_kodu"],
@@ -192,5 +200,7 @@ def clean_sales(sales: pd.DataFrame, rates: pd.DataFrame,
         "tarih": ~s["_bicim"].isin(["iso_saatli", "iso"]),
         "sube_kodu": s["sube_kodu"] != s["_sube"],
         "birim_fiyat": s["_fiyat_durumu"] == "duzeltildi",
+        "musteri_id": raw["musteri_id"] != s["_musteri"],
+        "satir_no": raw["satir_no"].astype(str) != s["satir_no"].astype(str),
     }, s.index)
     return out.reset_index(drop=True)

@@ -7,7 +7,7 @@ import pandas as pd
 from src.extract.readers import read_csv, read_sheet
 from src.transform import cleaning
 from src.transform.entity_resolution import build_customer_map
-from src.validation.dataset import Dataset
+from src.validation.dataset import Dataset, finite
 
 
 def upsert(con, table: str, frame: pd.DataFrame, keys: list[str], casts: dict[str, str],
@@ -41,8 +41,15 @@ def load_products_and_branches(con, files: dict[str, list[Path]], reference: dic
     warnings = []
     products = _sheets(files["urunler"], "Urunler", "urun_kodu")
     if not products.empty:
+        for column in ("baz_fiyat_tl", "baz_maliyet_tl"):
+            number = finite(products[column])
+            number = number.where(number.between(0, 1e12))
+            bad = products[column].notna() & (products[column].astype(str).str.strip() != "") & number.isna()
+            warnings += [f"Geçersiz {column} boş bırakıldı: {code} '{value}'"
+                         for code, value in zip(products.loc[bad, "urun_kodu"], products.loc[bad, column])]
+            products[column] = number
         clean = cleaning.clean_products(products, reference)
-        warnings = [f"Tanınmayan kategori: {r.urun_kodu} '{r.kategori}'"
+        warnings += [f"Tanınmayan kategori: {r.urun_kodu} '{r.kategori}'"
                     for r in clean[clean["taninmayan"] != ""].itertuples()]
         upsert(con, "dim_urun", clean, ["urun_kodu"], {
             "urun_kodu": "VARCHAR", "urun_adi": "VARCHAR", "kategori": "VARCHAR",
@@ -63,7 +70,14 @@ def load_rates(con, files: dict[str, list[Path]]) -> list[str]:
     frames = [read_csv(p).assign(kaynak_dosya=p.name) for p in files["doviz_kurlari"]]
     if not frames:
         return []
-    rates = cleaning.clean_rates(pd.concat(frames, ignore_index=True))
+    everything = pd.concat(frames, ignore_index=True)
+    value = finite(everything["usd_try_ortalama"])
+    valid = value.between(0.0001, 100_000) & everything["donem"].str.fullmatch(r"\d{4}-\d{2}")
+    warnings = [f"Geçersiz kur satırı atlandı: {r.kaynak_dosya} {r.donem} '{r.usd_try_ortalama}'"
+                for r in everything[~valid].itertuples()]
+    if not valid.any():
+        return warnings
+    rates = cleaning.clean_rates(everything[valid])
     rates = rates.rename(columns={"usd_try_ortalama": "usd_try"})
     con.register("stg", rates)
     changed = con.execute("""
@@ -74,8 +88,8 @@ def load_rates(con, files: dict[str, list[Path]]) -> list[str]:
     con.unregister("stg")
     upsert(con, "ref_kur", rates, ["donem"], {
         "donem": "VARCHAR", "usd_try": "DECIMAL(10,4)", "kaynak_dosya": "VARCHAR"}, stamp=True)
-    return [f"Kur güncellendi ({month}: {old} -> {new}); yüklenmiş USD satışlar değiştirilmedi"
-            for month, old, new in changed]
+    return warnings + [f"Kur güncellendi ({month}: {old} -> {new}); yüklenmiş USD satışlar değiştirilmedi"
+                       for month, old, new in changed]
 
 
 def load_calendar(con, files: dict[str, list[Path]], data: Dataset) -> None:
@@ -128,12 +142,13 @@ def _person(members: pd.DataFrame, person_no: int) -> dict:
 
 def load_customers(con: duckdb.DuckDBPyConnection, data: Dataset, reference: dict) -> list[str]:
     """CRM kayıtlarını kişilere bağlar. Verilmiş kişi anahtarı hiçbir zaman değişmez."""
+    invalid = [f"Numarası geçersiz CRM kaydı atlandı: '{v}'" for v in data.customers.attrs.get("gecersiz", [])]
     if data.customers.empty:
-        return []
+        return invalid
     records = cleaning.clean_customers(data.customers, reference)
     proposed = build_customer_map(data.customers.drop_duplicates("_no", keep="last"))
     existing = dict(con.execute("SELECT musteri_no, musteri_key FROM musteri_esleme").fetchall())
-    keys, warnings = dict(existing), []
+    keys, warnings = dict(existing), invalid
     status = dict(zip(proposed["musteri_no"], proposed["eslesme_durumu"]))
 
     def next_key() -> int:

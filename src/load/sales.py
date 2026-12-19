@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pandas as pd
 
-from src.load.state import RAW_COLUMNS, digest
+from src.load.state import digest
 from src.transform import cleaning
-from src.transform.identity import DATE_ONLY
+from src.transform.identity import DATE_ONLY, RAW_COLUMNS
 from src.validation.dataset import Dataset
 from src.validation.quarantine import (ACCEPTED, CONFLICT, DUPLICATE, LINKED_RULE, NORMAL,
                                        QUARANTINED, REJECTED)
@@ -25,7 +25,7 @@ def _normalised(row) -> dict[str, str]:
     moment = "" if pd.isna(row._zaman) else (
         f"{row._zaman:%Y-%m-%d}" if row._bicim in DATE_ONLY else f"{row._zaman:%Y-%m-%d %H:%M:%S}")
     money = lambda v, places: "" if pd.isna(v) else f"{v:.{places}f}"
-    return {"tarih": moment, "sube_kodu": str(row._sube), "musteri_id": str(row.musteri_id).strip(),
+    return {"tarih": moment, "sube_kodu": str(row._sube), "musteri_id": row._musteri,
             "urun_kodu": row.urun_kodu, "adet": money(row._adet, 0),
             "birim_fiyat": money(row._fiyat, 2), "indirim_orani": money(row._indirim, 4),
             "odeme_tipi": row.odeme_tipi, "para_birimi": row.para_birimi}
@@ -132,11 +132,11 @@ def _insert_missing(con, table: str, frame: pd.DataFrame, key: list[str]) -> Non
 
 def store_rejected(con, new: pd.DataFrame) -> None:
     """Karantina ve ret satırlarını ham hâliyle saklar; bekleyenlerin sonucunu günceller."""
-    raw = pd.Series([digest(v) for v in new[RAW_COLUMNS].itertuples(index=False)],
-                    index=new.index, dtype=object)
+    original = pd.DataFrame(new["_ham"].tolist(), columns=RAW_COLUMNS, index=new.index)
+    raw = pd.Series([digest(v) for v in new["_ham"]], index=new.index, dtype=object)
     waiting = new["_ham_ozet"].notna()
     out = new[new["_durum"].isin([REJECTED, QUARANTINED]) & ~waiting]
-    frame = out[RAW_COLUMNS].astype(object).assign(
+    frame = original.loc[out.index].astype(object).assign(
         durum=out["_durum"], kural_id=out["_kural_id"], gerekce=out["_gerekce"],
         icerik_ozeti=raw[out.index], dosya_key=out["_dosya_key"].astype(int),
         kaynak_satir=out["_kaynak_satir"].astype(int))
@@ -158,7 +158,8 @@ def store_rejected(con, new: pd.DataFrame) -> None:
 
 def store_conflicts(con, data: Dataset, new: pd.DataFrame) -> None:
     """Kabul edilmiş kayda dokunmadan yeni kaydı ve farkları saklar (K12)."""
-    clashes = new[new["_durum"] == CONFLICT]
+    # Bekleyen satırın yerini yeni kayıt aldıysa çakışma sayılmaz; bekleyen kayıt kapatılır.
+    clashes = new[(new["_durum"] == CONFLICT) & new["_ham_ozet"].isna()]
     if clashes.empty:
         return
     rows = []
@@ -201,7 +202,9 @@ def store_changes(con, run: int, new: pd.DataFrame, clean: pd.DataFrame) -> None
         source = new.loc[index]
         pairs = {"tarih": (source["tarih"], row["tarih"], "DQ-02"),
                  "sube_kodu": (source["sube_kodu"], row["sube_kodu"], "DQ-03"),
-                 "birim_fiyat": (source["birim_fiyat"], row["birim_fiyat"], "K2")}
+                 "birim_fiyat": (source["birim_fiyat"], row["birim_fiyat"], "K2"),
+                 "musteri_id": (source["musteri_id"], source["_musteri"], "K17"),
+                 "satir_no": (dict(zip(RAW_COLUMNS, source["_ham"]))["satir_no"], row["satir_no"], "K17")}
         for field in row["duzeltmeler"].split(", "):
             old, value, rule = pairs[field]
             rows.append({"calistirma_key": run, "tablo": "fact_satis",
@@ -217,7 +220,8 @@ def store_changes(con, run: int, new: pd.DataFrame, clean: pd.DataFrame) -> None
         key = con.execute("SELECT max(satis_key) FROM fact_satis WHERE icerik_ozeti = ?",
                           [row.icerik_ozeti]).fetchone()[0]
         if row.uyari_seviyesi != NORMAL:
-            warnings.append((run, row.uyari_seviyesi, "K6", row.inceleme_notu or "Uyarı", key))
+            rule = "IADE" if str(row.inceleme_notu).startswith("İade") else "K6"
+            warnings.append((run, row.uyari_seviyesi, rule, row.inceleme_notu or "Uyarı", key))
         if row.musteri_key == -2:
             warnings.append((run, "inceleme", "E3",
                              f"CRM'de olmayan müşteri numarası: {row.musteri_no}", key))

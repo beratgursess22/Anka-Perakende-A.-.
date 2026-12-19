@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.transform.identity import DATE_ONLY
 from src.transform.price_correction import UNVERIFIED
 from src.validation.field_rules import field_errors
 
@@ -41,7 +42,8 @@ def load_rules(path: Path | None = None) -> dict:
     return rules
 
 
-def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -> pd.DataFrame:
+def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict,
+             people: dict | None = None) -> pd.DataFrame:
     """``sales`` ile aynı indekste durum, kural, gerekçe, seviye ve inceleme notu döndürür.
 
     ``customer_types``: satıştaki müşteri numarası -> normalize tip (bireysel, ...).
@@ -86,46 +88,87 @@ def classify(sales: pd.DataFrame, customer_types: dict[str, str], rules: dict) -
         out.loc[conflict, "gerekce"] = sales.loc[conflict, "_cakisma"]
     mark(sales["_tekrar"], DUPLICATE, "TEKRAR", "Aynı işlemin tekrar eden kaynak satırı")
 
-    _check_returns(sales, out, history)
+    return_notes = _check_returns(sales, out, history, people or {})
 
     counted = out["durum"].isin([ACCEPTED, QUARANTINED])
     out.loc[counted, "seviye"] = levels[counted]
     out.loc[counted, "inceleme_notu"] = notes[counted]
+    for index, note in return_notes.items():
+        out.at[index, "inceleme_notu"] = "; ".join(filter(None, [note, out.at[index, "inceleme_notu"]]))
+        if out.at[index, "seviye"] == NORMAL:
+            out.at[index, "seviye"] = WARNING
     return out
 
 
-def _check_returns(sales: pd.DataFrame, out: pd.DataFrame, history: pd.Series) -> None:
-    """E1/E2: iade, kabul edilmiş bir satışa dayanmalı ve toplamda onun adedini aşmamalı."""
+def _check_returns(sales: pd.DataFrame, out: pd.DataFrame, history: pd.Series,
+                   people: dict) -> dict:
+    """İadeyi kabul edilmiş satışıyla karşılaştırır (E1, E2, E7-E10).
+
+    Çelişen iade reddedilip saklanır; fiyatı ya da adedi değiştirilmez. Kabul edilip incelenmesi
+    gereken iadeler için ``{indeks: not}`` döndürür. Ambardaki iadeler yeniden yargılanmaz.
+    """
     kept = sales[out["durum"] == ACCEPTED]
-    product = kept["urun_kodu"] if "urun_kodu" in kept else pd.Series("", index=kept.index)
-    keys = list(zip(kept["siparis_no"], kept["satir_no"].astype(str)))
-    rows = list(zip(kept.index, keys, kept["islem_tipi"], kept["_adet"], product, history[kept.index]))
-    sold = {key: (qty, code) for _, key, kind, qty, code, _ in rows if kind == "SATIS"}
+    rows = list(zip(kept.index, kept.to_dict("records")))
+    line = lambda row: (row["siparis_no"], str(row["satir_no"]))
+    sold = {line(row): row for _, row in rows if row["islem_tipi"] == "SATIS"}
     returned: dict[tuple, float] = {}
-    for index, key, kind, qty, code, old in rows:
-        if kind != "IADE":
+    notes: dict = {}
+    for index, row in rows:
+        if row["islem_tipi"] != "IADE":
             continue
-        if old:
-            returned[key] = returned.get(key, 0) + qty
-            continue
-        reason = None
-        if key not in sold:
-            reason = ("E1", "İadenin satışı bulunamadı")
-        elif sold[key][1] != code:
-            reason = ("E1", "İadedeki ürün satıştakinden farklı")
-        elif returned.get(key, 0) + qty > sold[key][0]:
-            reason = ("E2", "İadelerin toplamı satılan adedi aşıyor")
-        if reason:
-            out.loc[index, ["durum", "kural_id", "gerekce"]] = [REJECTED, *reason]
-        else:
-            returned[key] = returned.get(key, 0) + qty
+        key = line(row)
+        if not history[index]:
+            sale = sold.get(key)
+            already = returned.get(key, 0)
+            reason, note = _compare_return(row, sale, already, people)
+            if reason:
+                out.loc[index, ["durum", "kural_id", "gerekce"]] = [REJECTED, *reason]
+                continue
+            if note:
+                notes[index] = note
+        returned[key] = returned.get(key, 0) + row["_adet"]
+    return notes
+
+
+def _compare_return(row: dict, sale: dict | None, already: float,
+                    people: dict) -> tuple[tuple | None, str]:
+    """(ret kuralı, gerekçe) ya da (None, inceleme notu). Eksik yardımcı sütun denetlenmez."""
+    if sale is None:
+        return ("E1", "İadenin satışı bulunamadı"), ""
+    if row.get("urun_kodu") != sale.get("urun_kodu"):
+        return ("E1", "İadedeki ürün satıştakinden farklı"), ""
+    notes = []
+    if "_bicim" in row:
+        # Saat kaynakta yoksa yalnız gün, saniye yoksa dakika karşılaştırılır.
+        formats = {row["_bicim"], sale["_bicim"]}
+        step = "D" if formats & DATE_ONLY else "min" if "noktali_saatli" in formats else "s"
+        if row["_zaman"].floor(step) < sale["_zaman"].floor(step):
+            return ("E7", "İade tarihi satıştan önce"), ""
+    if "_musteri" in row and row["_musteri"] != sale["_musteri"]:
+        buyer, returner = sale["_musteri"], row["_musteri"]
+        if "ANONIM" in (buyer, returner):
+            notes.append("İade: satış ve iadeden yalnız biri anonim")
+        elif people.get(buyer, buyer) != people.get(returner, returner):
+            return ("E8", "İadedeki müşteri satıştakinden farklı"), ""
+    if "_fiyat" in row and "_indirim" in row:
+        if row.get("para_birimi") != sale.get("para_birimi"):
+            return ("E10", "İadenin para birimi satıştakinden farklı"), ""
+        price = lambda r: r.get("_fiyat_duzeltilmis", r["_fiyat"])
+        unit = lambda r: price(r) * (1 - r["_indirim"])
+        if unit(row) > unit(sale) + 0.005:
+            return ("E9", "İade birim tutarı satıştaki net birim tutardan yüksek"), ""
+        if abs(price(row) - price(sale)) > 0.005 or abs(row["_indirim"] - sale["_indirim"]) > 1e-9:
+            notes.append("İade: fiyat ya da indirim satıştakinden farklı")
+    if already + row["_adet"] > sale["_adet"]:
+        return ("E2", "İadelerin toplamı satılan adedi aşıyor"), ""
+    return None, "; ".join(notes)
 
 
 def severity(sales: pd.DataFrame, customer_types: dict[str, str],
              rules: dict) -> tuple[pd.Series, pd.Series]:
     """Her satır için (uyarı seviyesi, açıklama). Satırın durumunu değiştirmez."""
     limits = rules["inceleme"]["beklenen_en_yuksek"]
-    kinds = sales["musteri_id"].map(customer_types).fillna("anonim")
+    kinds = sales["_musteri" if "_musteri" in sales else "musteri_id"].map(customer_types).fillna("anonim")
     limit = kinds.map(limits).fillna(max(limits.values()))
     quantity = sales["_adet"]
     critical = rules["kritik"]

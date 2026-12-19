@@ -4,11 +4,9 @@ import hashlib
 import duckdb
 import pandas as pd
 
+from src.transform.identity import RAW_COLUMNS
+
 HISTORY_FILE = "__ambar__"
-RAW_COLUMNS = ["siparis_no", "satir_no", "tarih", "sube_kodu", "musteri_id", "urun_kodu",
-               "islem_tipi", "adet", "birim_fiyat", "para_birimi", "indirim_orani", "odeme_tipi"]
-
-
 def digest(values) -> str:
     return hashlib.sha256("\x1f".join(map(str, values)).encode("utf-8")).hexdigest()
 
@@ -53,5 +51,5 @@ def waiting_rows(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
         SELECT {columns}, r.kaynak_satir AS _kaynak_satir, d.dosya_adi AS _kaynak_dosya,
                r.dosya_key AS _dosya_key, r.icerik_ozeti AS _ham_ozet
         FROM etl_red r JOIN etl_kaynak_dosya d USING (dosya_key)
-        WHERE r.durum = 'reddedildi' AND r.cozum_durumu = 'bekliyor' ORDER BY r.red_key""").df()
+        WHERE r.durum = 'reddedildi' AND r.cozum_durumu = 'bekliyor' AND r.kural_id <> 'BICIM' ORDER BY r.red_key""").df()
     return frame.assign(_gecmis=False)

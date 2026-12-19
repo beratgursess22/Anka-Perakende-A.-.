@@ -7,7 +7,7 @@ import pandas as pd
 from src.extract.discovery import discover_files
 from src.extract.readers import read_csv, read_customers, read_sheet
 from src.transform.entity_resolution import build_customer_map
-from src.transform.identity import KEY as SALES_KEY, mark_repeats
+from src.transform.identity import KEY as SALES_KEY, RAW_COLUMNS, customer_key, mark_repeats
 from src.transform.normalize import (match_key, normalize_branch, normalize_email,
                                      normalize_phone, parse_date)
 from src.transform.price_correction import correct_prices
@@ -41,6 +41,7 @@ REFERENCES = {
     "doviz_kurlari": (["donem"], ["donem", "usd_try_ortalama"]),
     "resmi_tatiller": (["tarih", "tatil_adi"], ["tarih", "tatil_adi", "tur"]),
 }
+INT_MAX = 2_147_483_647
 REQUIRED = ["satislar", "musteriler", "urunler"]
 
 
@@ -78,6 +79,7 @@ def load_dataset(input_dir: Path, rules_path: Path | None = None,
         [read_sheet(p, "Subeler", "sube_kodu") for p in files["urunler"]]), known)
     rates = _with_known("doviz_kurlari", _concat(
         [read_csv(p) for p in files["doviz_kurlari"]]), known)
+    rates = rates[finite(rates["usd_try_ortalama"]).between(0.0001, 100_000)]
     holidays = _with_known("resmi_tatiller", _concat(
         [read_csv(p) for p in files["resmi_tatiller"]]), known)
     customers = _with_known("musteriler", pd.json_normalize(
@@ -85,12 +87,22 @@ def load_dataset(input_dir: Path, rules_path: Path | None = None,
     customers = _enrich_customers(customers)
 
     # Kaynak satır numarası: başlık 1. satır, ilk veri 2. satır.
+    # Sıra önceliktir (K12): ambar geçmişi, yeni dosyalar, en son referans bekleyen satırlar.
+    waiting = None
+    if pending is not None and "_ham_ozet" in pending:
+        held = pending["_ham_ozet"].notna()
+        pending, waiting = pending[~held], pending[held]
     sales = _concat([pending] + [read_csv(p).assign(_kaynak_dosya=p.name,
                                                     _kaynak_satir=lambda f: f.index + 2)
-                                 for p in files["satislar"]])
+                                 for p in files["satislar"]] + [waiting])
+    # Normalizasyondan önceki ham değerler; denetim kayıtları bunları kullanır.
+    sales["_ham"] = list(sales.reindex(columns=RAW_COLUMNS).itertuples(index=False, name=None))
+    for column in ("siparis_no", "urun_kodu", "islem_tipi"):
+        sales[column] = sales[column].str.strip()
+    sales["_musteri"] = sales["musteri_id"].map(customer_key)
     sales["_gecmis"] = sales["_gecmis"].eq(True) if "_gecmis" in sales else False
     number = pd.to_numeric(sales["satir_no"], errors="coerce")
-    whole = (number % 1 == 0).fillna(False)
+    whole = number.between(1, INT_MAX) & (number % 1 == 0)
     sales.loc[whole, "satir_no"] = number[whole].astype("int64").astype(str)  # "01" -> "1"
     sales = _enrich_sales(sales, branches)
     sales["_urun_tanimli"] = sales["urun_kodu"].isin(products["urun_kodu"])
@@ -102,8 +114,9 @@ def load_dataset(input_dir: Path, rules_path: Path | None = None,
     sales["_hata_kural"], sales["_hata"] = errors["kural"], errors["gerekce"]
     _mark_identity(sales)
     _correct(sales)
+    people = dict(zip(customers["_no"].astype(str), customers["_kisi"]))
     types = dict(zip(customers["_no"].astype(str), customers["_segment"]))
-    status = classify(sales, types, load_rules(rules_path))
+    status = classify(sales, types, load_rules(rules_path), people)
     sales = sales.join(status.add_prefix("_"))
 
     return Dataset(files=files, sales=sales, customers=customers, products=products,
@@ -117,6 +130,12 @@ def pending_rows(sales: pd.DataFrame) -> pd.DataFrame:
     return held[columns + ["_kaynak_dosya", "_kaynak_satir"]].copy()
 
 
+def finite(values: pd.Series) -> pd.Series:
+    """Sayıya çevirir; sayı olmayan, NaN ve sonsuz değerler boş kalır."""
+    number = pd.to_numeric(values, errors="coerce").astype(float)
+    return number.where(number.abs() < float("inf"))
+
+
 def _enrich_sales(sales: pd.DataFrame, branches: pd.DataFrame) -> pd.DataFrame:
     """Ham sütunlar korunur; yardımcı sütunlar ``_`` ile başlar."""
     out = sales.copy()
@@ -126,9 +145,9 @@ def _enrich_sales(sales: pd.DataFrame, branches: pd.DataFrame) -> pd.DataFrame:
     out["_gun"] = out["_zaman"].dt.normalize()
     names = dict(zip(branches["sube_adi"], branches["sube_kodu"]))
     out["_sube"] = out["sube_kodu"].map(lambda v: normalize_branch(v, names))
-    out["_adet"] = pd.to_numeric(out["adet"], errors="coerce")
-    out["_fiyat"] = pd.to_numeric(out["birim_fiyat"], errors="coerce")
-    out["_indirim"] = pd.to_numeric(out["indirim_orani"], errors="coerce")
+    out["_adet"] = finite(out["adet"])
+    out["_fiyat"] = finite(out["birim_fiyat"])
+    out["_indirim"] = finite(out["indirim_orani"])
     # Aynı ürün ve aydaki medyan fiyat: aykırı fiyat tespitinin referansı.
     month = out["_zaman"].dt.to_period("M")
     out["_fiyat_orani"] = out["_fiyat"] / out.groupby([out["urun_kodu"], month])["_fiyat"].transform("median")
@@ -162,8 +181,11 @@ def _correct(out: pd.DataFrame) -> None:
 
 
 def _enrich_customers(customers: pd.DataFrame) -> pd.DataFrame:
-    out = customers.copy()
-    out["_no"] = out["musteri_no"].str.extract(r"(\d+)$", expand=False).astype(int)
+    number = finite(customers["musteri_no"].astype(str).str.extract(r"(\d+)$", expand=False))
+    valid = number.between(1, INT_MAX)
+    out = customers[valid].copy()
+    out.attrs["gecersiz"] = [str(v) for v in customers.loc[~valid, "musteri_no"]]
+    out["_no"] = number[valid].astype(int)
     out["_eposta"] = out["iletisim.eposta"].map(normalize_email)
     out["_telefon"] = out["iletisim.telefon"].fillna("").map(normalize_phone)
     out["_ad"] = out["ad_soyad"].map(match_key)

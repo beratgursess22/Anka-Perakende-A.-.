@@ -93,6 +93,12 @@ içinde sentetik veriyle sınanır.
 
 E3'te satır ciroya katılır ve işaretlenir (K13).
 
+## Bağımsız Aşama 3 denetimi (19.12.2026)
+
+İade tutarlılığı (E7–E10), kimlik standartlaştırma (K17), geçersiz sayılar ve bozuk CSV satırı, görünüm
+hassasiyeti (K18) ve çıktı hatasının yükleme hatasından ayrılması giderildi; testleri
+`tests/test_temmuz_2025.py` içindedir. Kurallar: [etl.md](etl.md).
+
 ## Uyarı seviyeleri
 
 | Seviye | Koşul | Satır toplama girer mi |

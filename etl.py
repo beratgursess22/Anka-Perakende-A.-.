@@ -26,13 +26,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         summary = run_etl(args.girdi, args.ambar, args.kurallar)
+    except Exception as error:
+        print(f"ETL başarısız, veri yazılmadı: {type(error).__name__}: {error}", file=sys.stderr)
+        return 1
+    # Buradan sonrası commit edilmiş veriyi yalnız okur.
+    try:
         export_csv(args.ambar, args.cikti)
         text = report(args.ambar, summary)
         args.gunluk.mkdir(parents=True, exist_ok=True)
         (args.gunluk / f"etl_{summary.run:04d}.md").write_text(text, encoding="utf-8")
     except Exception as error:
-        print(f"ETL başarısız, veri yazılmadı: {type(error).__name__}: {error}", file=sys.stderr)
-        return 1
+        print(f"Veri ambara YAZILDI (koşu {summary.run}), ancak CSV/rapor çıktısı üretilemedi: "
+              f"{type(error).__name__}: {error}\nSorunu giderip aynı komutu yeniden çalıştırın; "
+              "satışlar iki kez yüklenmez.", file=sys.stderr)
+        return 2
     print(text)
     return 0
 

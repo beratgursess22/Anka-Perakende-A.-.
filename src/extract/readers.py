@@ -1,4 +1,5 @@
 """Ham dosyaları hiçbir değeri dönüştürmeden okur."""
+import csv
 import json
 from pathlib import Path
 
@@ -21,8 +22,26 @@ def detect_encoding(path: Path) -> str:
 
 
 def read_csv(path: Path) -> pd.DataFrame:
-    """Tüm alanları metin olarak okur; boş değerler boş metin kalır."""
-    return pd.read_csv(path, encoding=detect_encoding(path), dtype=str, keep_default_na=False)
+    """Tüm alanları metin olarak okur; boş değerler boş metin kalır.
+
+    Alan sayısı başlıkla uyuşmayan satır yüklemeyi durdurmaz: içeriği korunur (fazlası son
+    sütunda birleşir) ve ``_bozuk`` sütununda işaretlenir.
+    """
+    with path.open(encoding=detect_encoding(path), newline="") as handle:
+        rows = [row for row in csv.reader(handle) if row]
+    if not rows:
+        raise ValueError(f"Boş CSV dosyası: {path.name}")
+    header, width = rows[0], len(rows[0])
+    body, broken = [], []
+    for row in rows[1:]:
+        broken.append("" if len(row) == width else f"Alan sayısı {len(row)}, beklenen {width}")
+        if len(row) > width:
+            row = row[:width - 1] + [",".join(row[width - 1:])]
+        body.append(row + [""] * (width - len(row)))
+    frame = pd.DataFrame(body, columns=header, dtype=str)
+    if any(broken):
+        frame["_bozuk"] = broken
+    return frame
 
 
 def read_customers(path: Path) -> list[dict]:

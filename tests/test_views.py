@@ -8,8 +8,8 @@ import pytest
 from tests.warehouse_helpers import insert, sale, script, warehouse
 
 EXPECTED = {
-    "v_kontrol_aylik": [("ay", "DATE"), ("net_satis", "DECIMAL(18,2)")],
-    "v_kontrol_sube_ay": [("ay", "DATE"), ("sube_kodu", "VARCHAR"), ("net_satis", "DECIMAL(18,2)")],
+    "v_kontrol_aylik": [("ay", "DATE"), ("net_satis", "DECIMAL(18,4)")],
+    "v_kontrol_sube_ay": [("ay", "DATE"), ("sube_kodu", "VARCHAR"), ("net_satis", "DECIMAL(18,4)")],
     "v_kontrol_islem": [("ay", "DATE"), ("islem_tipi", "VARCHAR"), ("satir_sayisi", "BIGINT")],
     "v_kontrol_urun": [("urun_kodu", "VARCHAR")],
     "v_kontrol_musteri": [("musteri_no", "INTEGER")],

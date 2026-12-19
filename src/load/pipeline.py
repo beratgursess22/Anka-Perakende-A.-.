@@ -9,8 +9,9 @@ import pandas as pd
 from src.extract.discovery import discover_files
 from src.extract.readers import read_csv
 from src.load import dimensions, sales as facts
-from src.load.state import (RAW_COLUMNS, digest, history_rows, known_references, waiting_rows)
+from src.load.state import digest, history_rows, known_references, waiting_rows
 from src.transform import cleaning
+from src.transform.identity import RAW_COLUMNS
 from src.validation.dataset import load_dataset
 
 SQL = Path(__file__).resolve().parents[2] / "sql"

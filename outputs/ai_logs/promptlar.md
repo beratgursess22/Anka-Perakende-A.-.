@@ -758,3 +758,60 @@ Aşama tamamlandığında oluşturulan dosyaları, veri ambarındaki tablo sayı
 Commit at ancak push yapma.
 [yapıştırılan metin sonu]
 ~~~~
+
+## Prompt 13 — 19.12.2026 13:48
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 3 Bağımsız Denetim Sonuçları ve Aşama 5 ETL Testleri
+Proje ZIP dosyası bağımsız olarak incelendi. DuckDB veri ambarı açıldı, sıfırdan ambar oluşturuldu ve tüm 156 otomatik test başarıyla geçti.
+66.062 fact satırı, 237.426.473,33 TL net satış ve bütün referans değerler doğrulandı. Orijinal ham veri dosyalarının tamamının hocanın veri paketiyle birebir aynı olduğu doğrulandı.
+Gerçek veri ambarının geçici bir kopyasında yeni müşteri, yeni ürün, Subeler sayfasız Excel, tekrarlı satış, geçmiş satışa ait iade ve tahmin tablosunun korunması senaryosu başarıyla test edildi.
+Aşama 3 kapsamındaki üç tasarım değişikliğini onaylıyorum. Kaldırılan CHECK kurallarının kalite görünümlerinde ve commit öncesi doğrulama mekanizmasında korunmasını sağla.
+Ancak aşağıdaki ek teknik sorunları düzelt:
+1. İade doğrulaması
+Satıştan önce gerçekleşen iadelerin kabul edildiği, farklı müşteriye ait iadelerin kabul edildiği ve 100 TL'lik satışa karşı 150 TL'lik iadenin kabul edildiği tespit edildi.
+İade işlemlerinde tarih, ürün, müşteri, fiyat, para birimi, indirim ve iade tutarı tutarlılıklarını değerlendir.
+Kaynak zaman bilgisinin hassasiyetini dikkate al. Kanıt olmadan gerçek olabilecek iadeleri silme veya fiyatlarını değiştirme. Şüpheli iadeleri uygun ret, karantina veya inceleme mekanizmasıyla yönet.
+Mevcut 3.404 geçerli iadenin tamamı bu açıdan tutarlı bulundu. Yeni kurallar mevcut Grup 08 sonuçlarını değiştirmemelidir.
+2. İşlem kimliği normalizasyonu
+Müşteri numarası 001 olan satışın tekrar yüklenmesi sırasında 001 ile 1 arasında sahte çakışma oluşuyor.
+Müşteri numarası ve diğer sayısal kimlik alanlarını işlem kimliği, içerik karşılaştırması ve fingerprint hesaplamasından önce standartlaştır.
+Orijinal değerleri denetim amacıyla koru.
+3. Geçersiz sayısal değerler
+Adet alanında inf bulunması severity fonksiyonunda OverflowError oluşturuyor.
+NaN, inf, -inf, geçersiz sayısal formatlar ve veri tipi sınırlarını kontrol et. Hatalı satır gerekçesiyle saklanmalı ve uygun durumlarda diğer geçerli satırların yüklenmesine devam edilmelidir.
+4. Parasal hassasiyet
+Kontrol görünümlerindeki erken kuruş yuvarlamasını kaldırmayı değerlendir. Aylık, şube-ay ve genel net satış toplamları mümkün olduğunca aynı hassasiyetle hesaplanmalıdır.
+Dashboard, rapor ve cevaplar.json gösteriminde iki ondalık basamağa yuvarla.
+Hocanın zorunlu görünüm isimlerini ve sütun isimlerini değiştirme.
+5. Hata yönetimi
+ETL transaction hatalarını CSV ve rapor üretim hatalarından ayır.
+Veri tabanına başarıyla commit yapıldıktan sonra bir çıktı oluşturulamazsa kullanıcıya yanlış biçimde "veri yazılmadı" mesajı verilmemelidir.
+6. K14 bulgusu
+Gerçek ambar üzerinden yapılan hesaplamada İzmir şubelerindeki en yüksek TL artışı Elektronik kategorisinde 954.522,445 TL; en yüksek yüzdesel artış Giyim kategorisinde %84,0538 olarak bulundu.
+Her iki sonucu karar kayıtlarına ekle. Hoca tarafından farklı bir açıklama gelmedikçe mevcut yüzdesel artış yorumunu geçici olarak koru.
+7. Kapsamlı artımlı yükleme testleri
+Bu düzeltmelerden sonra kapsamlı sentetik Temmuz 2025 entegrasyon testlerini gerçekleştir.
+Aşağıdaki senaryoları dahil et:
+
+* Yalnız yeni satış dosyasının verilmesi.
+* Eski ve yeni dosyaların birlikte verilmesi.
+* Dosyaların farklı isimlerle tekrar gelmesi.
+* Yeni ürün ve müşteri.
+* Mevcut müşteri bilgilerinin güncellenmesi.
+* Subeler sayfası olmayan yeni Excel.
+* Geçmiş satışlara ait çoklu kısmi iadeler.
+* Eksik referansın sonradan tamamlanması.
+* Kur güncellemesi.
+* Çakışma ve karantina.
+* Yükleme esnasında hata ve rollback.
+* Aynı yeni verinin birden fazla kez yüklenmesi.
+* fact_tahmin tablosunun değişmeden korunması.
+
+Mevcut gerçek veri ambarını sentetik verilerle kirletme. Tüm testleri ayrı geçici ambar dosyalarında gerçekleştir.
+Mevcut 156 testi ve yeni oluşturulan testleri birlikte çalıştır. Gerçek Grup 08 verilerindeki referans değerleri yeniden doğrula.
+README.md, CALISTIR.md, architecture.md, decisions.md ve konuşma kayıtlarını güncelle.
+Bu aşama tamamlandığında commit at ancak push yapma. Henüz tahmin modeli ve dashboard geliştirmesine başlama. Test sonuçlarını, düzeltilen sorunları ve kalan riskleri raporla.
+[yapıştırılan metin sonu]
+~~~~

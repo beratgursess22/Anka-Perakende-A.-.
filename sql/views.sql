@@ -1,15 +1,16 @@
 -- Zorunlu kontrol görünümleri (STANDARTLAR.md §3) ve denetim görünümleri.
 -- Görünümler sorgu anında hesaplanır; yeni yükleme sonrası kendiliğinden günceldir.
+-- Tutarlar fact hassasiyetinde (4 hane) verilir; 2 haneye yuvarlama yalnız gösterimde yapılır.
 
 CREATE OR REPLACE VIEW v_kontrol_aylik AS
 SELECT t.ay_baslangic AS ay,
-       CAST(round(sum(f.net_tutar_tl), 2) AS DECIMAL(18,2)) AS net_satis
+       CAST(sum(f.net_tutar_tl) AS DECIMAL(18,4)) AS net_satis
 FROM fact_satis f JOIN dim_tarih t USING (tarih_key)
 GROUP BY t.ay_baslangic;
 
 CREATE OR REPLACE VIEW v_kontrol_sube_ay AS
 SELECT t.ay_baslangic AS ay, s.sube_kodu,
-       CAST(round(sum(f.net_tutar_tl), 2) AS DECIMAL(18,2)) AS net_satis
+       CAST(sum(f.net_tutar_tl) AS DECIMAL(18,4)) AS net_satis
 FROM fact_satis f JOIN dim_tarih t USING (tarih_key) JOIN dim_sube s USING (sube_key)
 GROUP BY t.ay_baslangic, s.sube_kodu;
 

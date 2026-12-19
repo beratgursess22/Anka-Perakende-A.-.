@@ -1623,3 +1623,169 @@ Testlerin tamamı geçti (155). Şimdi ambarı sıfırdan kurup beş kontrol gö
 > Araç — Bash: Write ETL doc and update project docs
 
 > Araç — Bash: Run tests, update logs, stage and scan
+
+> Araç — Bash: Commit phase three and show monthly totals
+
+> Araç — Bash: Test a folder containing only new sales
+
+**Claude (13:38):**
+
+Yalnız yeni satış dosyası içeren klasör senaryosunu da test ettim; geçti. Şimdi bu testi commit ediyorum.
+
+> Araç — Bash: Commit the added test
+
+**Claude (13:39):**
+
+Aşama 3 tamam: `python etl.py --girdi data/raw --ambar data/warehouse/anka.duckdb` çalışıyor ve ambar gerçek Grup 08 verisiyle dolu. İki commit attım (`9c0a795`, `83c6cb7`), push yapmadım.
+
+**Referans değerler:** hepsi birebir tuttu.
+
+| Ölçüt | Sonuç |
+|---|---|
+| Okunan ham satış | 67.030 |
+| Fact'e kabul edilen | 66.062 (62.658 satış, 3.404 iade) |
+| Tekrar / karantina / ret / çakışma | 958 / 10 / 0 / 0 |
+| Toplam net satış | 237.426.473,33 TL |
+| CRM kaydı / tekil kişi | 2.049 / 1.998 (artı anonim ve bilinmeyen özel üyeleri) |
+| Ürün / şube / tatil günü / kur ayı | 77 / 8 / 38 / 30 |
+
+İkinci çalıştırmada fact satırlarının içeriği hiç değişmedi. Beş kontrol görünümü, ayrı temizleme çıktısıyla karşılaştırıldığında fark vermedi.
+
+Görünümler her hücreyi kuruşa yuvarladığı için, aylık değerlerin toplamı 237.426.473,40 TL, şube-ay değerlerinin toplamı 237.426.473,97 TL çıkıyor. Bu fark yuvarlamadan geliyor.
+
+**Tablo satır sayıları**
+
+| Tablo | Satır |
+|---|---|
+| `fact_satis` | 66.062 |
+| `dim_tarih` / `dim_urun` / `dim_sube` / `dim_musteri` | 1.096 / 77 / 8 / 2.000 |
+| `musteri_esleme` / `ref_kur` / `ref_tatil` | 2.049 / 30 / 39 |
+| `etl_red` / `etl_cakisma` / `etl_uyari` | 10 / 0 / 0 |
+| `etl_duzeltme` | 43.285 (26.680 tarih biçimi, 16.596 şube kodu, 9 fiyat) |
+| `etl_calistirma` / `etl_kaynak_dosya` / `etl_mutabakat` | 2 / 10 / 2 |
+
+Aylık net satış (30 ay) [aylik_net_satis.csv](data/exports/aylik_net_satis.csv) dosyasında; istediğin diğer altı denetim CSV'si de aynı klasörde.
+
+**Oluşturulanlar**
+- ETL modülleri [src/load](src/load/pipeline.py) altında; satır kuralları [field_rules.py](src/validation/field_rules.py) dosyasında.
+- Onaylı kur ve çakışma düzeltmesi için [tools/duzelt.py](tools/duzelt.py).
+- Entegrasyon testleri [tests/test_etl.py](tests/test_etl.py), süreç anlatımı [docs/etl.md](docs/etl.md).
+
+**Testler:** eski 130 testle yeniler birlikte 155 test geçti. Sonradan eklediğim "klasörde yalnız yeni satış dosyası var" testiyle ETL dosyasındaki 26 test de geçti.
+
+**Onaylanan tasarımdan sapmalar (onayına sunuyorum)**
+1. **Şema:** `dim_tarih` ve `dim_musteri` üzerindeki tablo düzeyi CHECK kısıtlarını kaldırdım. DuckDB bu tablolarda güncellemeyi reddediyordu; tatil ve CRM güncellemesi yapılamıyordu. Aynı kuralları artık `v_kalite_boyut` görünümü commit öncesinde denetliyor.
+2. **Adedi aşan iade:** eskiden "çakışma" sayılıyordu, E2 gereği artık "reddedildi". Buna bağlı bir eski testin beklentisini değiştirdim.
+3. **Tekil müşteri sorgusu:** K13'e göre CRM'de doğrulanmamış numaralar artık sayılmıyor.
+
+**Kalan riskler**
+- Gerçek veride USD satış, E1–E6 ihlali ve CRM'de olmayan müşteri yok. Bu yollar yalnız sentetik veriyle sınandı.
+- Temmuz 2025 senaryosu ve stres testi henüz yapılmadı.
+- Şema değişirse ya da karantina kuralı gevşetilirse ambarın yeniden kurulması gerekiyor.
+
+Aşama 3'ü bu üç sapmayla onaylıyor musun?
+
+**Claude (13:39):**
+
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+## Prompt 13 — 19.12.2026 13:48
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 3 Bağımsız Denetim Sonuçları ve Aşama 5 ETL Testleri
+Proje ZIP dosyası bağımsız olarak incelendi. DuckDB veri ambarı açıldı, sıfırdan ambar oluşturuldu ve tüm 156 otomatik test başarıyla geçti.
+66.062 fact satırı, 237.426.473,33 TL net satış ve bütün referans değerler doğrulandı. Orijinal ham veri dosyalarının tamamının hocanın veri paketiyle birebir aynı olduğu doğrulandı.
+Gerçek veri ambarının geçici bir kopyasında yeni müşteri, yeni ürün, Subeler sayfasız Excel, tekrarlı satış, geçmiş satışa ait iade ve tahmin tablosunun korunması senaryosu başarıyla test edildi.
+Aşama 3 kapsamındaki üç tasarım değişikliğini onaylıyorum. Kaldırılan CHECK kurallarının kalite görünümlerinde ve commit öncesi doğrulama mekanizmasında korunmasını sağla.
+Ancak aşağıdaki ek teknik sorunları düzelt:
+1. İade doğrulaması
+Satıştan önce gerçekleşen iadelerin kabul edildiği, farklı müşteriye ait iadelerin kabul edildiği ve 100 TL'lik satışa karşı 150 TL'lik iadenin kabul edildiği tespit edildi.
+İade işlemlerinde tarih, ürün, müşteri, fiyat, para birimi, indirim ve iade tutarı tutarlılıklarını değerlendir.
+Kaynak zaman bilgisinin hassasiyetini dikkate al. Kanıt olmadan gerçek olabilecek iadeleri silme veya fiyatlarını değiştirme. Şüpheli iadeleri uygun ret, karantina veya inceleme mekanizmasıyla yönet.
+Mevcut 3.404 geçerli iadenin tamamı bu açıdan tutarlı bulundu. Yeni kurallar mevcut Grup 08 sonuçlarını değiştirmemelidir.
+2. İşlem kimliği normalizasyonu
+Müşteri numarası 001 olan satışın tekrar yüklenmesi sırasında 001 ile 1 arasında sahte çakışma oluşuyor.
+Müşteri numarası ve diğer sayısal kimlik alanlarını işlem kimliği, içerik karşılaştırması ve fingerprint hesaplamasından önce standartlaştır.
+Orijinal değerleri denetim amacıyla koru.
+3. Geçersiz sayısal değerler
+Adet alanında inf bulunması severity fonksiyonunda OverflowError oluşturuyor.
+NaN, inf, -inf, geçersiz sayısal formatlar ve veri tipi sınırlarını kontrol et. Hatalı satır gerekçesiyle saklanmalı ve uygun durumlarda diğer geçerli satırların yüklenmesine devam edilmelidir.
+4. Parasal hassasiyet
+Kontrol görünümlerindeki erken kuruş yuvarlamasını kaldırmayı değerlendir. Aylık, şube-ay ve genel net satış toplamları mümkün olduğunca aynı hassasiyetle hesaplanmalıdır.
+Dashboard, rapor ve cevaplar.json gösteriminde iki ondalık basamağa yuvarla.
+Hocanın zorunlu görünüm isimlerini ve sütun isimlerini değiştirme.
+5. Hata yönetimi
+ETL transaction hatalarını CSV ve rapor üretim hatalarından ayır.
+Veri tabanına başarıyla commit yapıldıktan sonra bir çıktı oluşturulamazsa kullanıcıya yanlış biçimde "veri yazılmadı" mesajı verilmemelidir.
+6. K14 bulgusu
+Gerçek ambar üzerinden yapılan hesaplamada İzmir şubelerindeki en yüksek TL artışı Elektronik kategorisinde 954.522,445 TL; en yüksek yüzdesel artış Giyim kategorisinde %84,0538 olarak bulundu.
+Her iki sonucu karar kayıtlarına ekle. Hoca tarafından farklı bir açıklama gelmedikçe mevcut yüzdesel artış yorumunu geçici olarak koru.
+7. Kapsamlı artımlı yükleme testleri
+Bu düzeltmelerden sonra kapsamlı sentetik Temmuz 2025 entegrasyon testlerini gerçekleştir.
+Aşağıdaki senaryoları dahil et:
+
+* Yalnız yeni satış dosyasının verilmesi.
+* Eski ve yeni dosyaların birlikte verilmesi.
+* Dosyaların farklı isimlerle tekrar gelmesi.
+* Yeni ürün ve müşteri.
+* Mevcut müşteri bilgilerinin güncellenmesi.
+* Subeler sayfası olmayan yeni Excel.
+* Geçmiş satışlara ait çoklu kısmi iadeler.
+* Eksik referansın sonradan tamamlanması.
+* Kur güncellemesi.
+* Çakışma ve karantina.
+* Yükleme esnasında hata ve rollback.
+* Aynı yeni verinin birden fazla kez yüklenmesi.
+* fact_tahmin tablosunun değişmeden korunması.
+
+Mevcut gerçek veri ambarını sentetik verilerle kirletme. Tüm testleri ayrı geçici ambar dosyalarında gerçekleştir.
+Mevcut 156 testi ve yeni oluşturulan testleri birlikte çalıştır. Gerçek Grup 08 verilerindeki referans değerleri yeniden doğrula.
+README.md, CALISTIR.md, architecture.md, decisions.md ve konuşma kayıtlarını güncelle.
+Bu aşama tamamlandığında commit at ancak push yapma. Henüz tahmin modeli ve dashboard geliştirmesine başlama. Test sonuçlarını, düzeltilen sorunları ve kalan riskleri raporla.
+[yapıştırılan metin sonu]
+~~~~
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Read dataset and price correction code
+
+> Araç — Bash: Read cleaning and classification code
+
+> Araç — Bash: Read views, standards and schema types
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Apply return, identity and numeric fixes
+
+> Araç — Bash: Fix views, ordering, error messages and test
+
+> Araç — Bash: Restore import alias and run tests
+
+> Araç — Bash: Inspect failing quarantine tests
+
+> Araç — Bash: Fix time check guard and rerun tests
+
+> Araç — Bash: Guard optional columns and rerun tests
+
+**Claude (13:51):**
+
+Düzeltmeler tamam, mevcut 156 test geçiyor. Şimdi Temmuz 2025 senaryo testlerini yazıyorum.
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Write and run July 2025 tests
+
+> Araç — Bash: Show short tracebacks for failures
+
+> Araç — Bash: Inspect CSV reader and its callers
+
+> Araç — Bash: Fix malformed rows and replaced waiting rows
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Run all tests and verify real data in parallel
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Update docs, logs, stage and scan

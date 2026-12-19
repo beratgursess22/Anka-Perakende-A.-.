@@ -44,9 +44,33 @@ kopya (aynı gün, aynı içerik) ayrı iade olarak ayırt edilemez ve tekrar sa
 | K13 | CRM'de bulunmayan müşterili satış ciroya katılır (`musteri_key = -2`), anonimle karışmaz, doğrulanana kadar tekil müşteri sayılmaz; CRM kaydı gelince aynı satır bağlanır | Satırı reddetmek | Satış gerçekleşmiştir; BENIOKU net satışı tüm satışlar üzerinden tanımlar | Onaylandı (19.12.2026) |
 | K14 | İş sorusu 2'de artış hem TL hem yüzde olarak hesaplanır; yüzde esas alınır, iki ölçüt farklı kategori verirse grup karar verir | Yalnız TL ya da yalnız yüzde | Sorunun istediği sonuç "artış oranı" | Koşullu onaylandı (19.12.2026) |
 | K15 | Fact satırı işlem kurunu saklar; güncellenen kur dosyası geçmişi değiştirmez; doğrulanmış düzeltme `tools/duzelt.py` ile denetlenebilir biçimde yapılır | Geçmiş tutarları kendiliğinden yeniden hesaplamak | K12 ile aynı ilke; bu veride USD satır yok | Onaylandı (19.12.2026) |
+| K16 | Satışıyla çelişen iade (önce gerçekleşen, farklı müşteri, yüksek birim tutar, farklı para birimi) reddedilip ham hâliyle saklanır; düşük tutarlı ya da yalnız bir tarafı anonim iade kabul edilip incelemeye işaretlenir | Fiyatı satışa eşitlemek; hepsini kabul etmek | Kanıtsız silme ve değiştirme yapılmaz; Grup 08'deki 3.404 iade etkilenmez | Denetim bulgusu (19.12.2026) |
+| K17 | Müşteri no ve satır no kimlik karşılaştırmasından önce standartlaştırılır (`001` = `1`); ham değer `etl_red` ve `etl_duzeltme`de korunur | Metin olarak karşılaştırmak | Sahte çakışma oluşuyordu | Denetim bulgusu (19.12.2026) |
+| K18 | Kontrol görünümleri tutarı 4 haneyle verir; 2 haneye yuvarlama gösterimde yapılır (rapor, dashboard, `cevaplar.json`) | Görünümde kuruşa yuvarlamak | Aylık, şube-ay ve genel toplam aynı çıkar | Denetim önerisi (19.12.2026) |
+| K19 | Referans dosyalarında temel adlı dosya önce, ekler ada göre sonra okunur; aynı anahtarda son okunan geçerlidir | Yalnız ada göre sıralamak | `musteriler-guncel.jsonl` temel dosyaya yeniliyordu | Uygulandı |
 | T5 | İade→satış ve denetim→fact bağları FOREIGN KEY değil | FK tanımlamak | DuckDB, başvurulan satırın anahtar sütunlarını güncelletmiyor (E3, K12) | Uygulandı |
 | T7 | FOREIGN KEY ile başvurulan boyutlarda (`dim_tarih`, `dim_musteri`) tablo düzeyi CHECK yok; kural `v_kalite_boyut` ile commit öncesi denetlenir | CHECK'i korumak, FK'leri kaldırmak | DuckDB 1.5.6 bu tablolarda güncellemeyi reddediyor (sınandı) | Uygulandı |
 | T6 | Boyutlar SCD 1; yıldız (kar tanesi değil) | SCD 2 | Sorular tarihçe istemiyor | Uygulandı |
+
+## Aşama 3 onayları (19.12.2026)
+
+Üç tasarım değişikliği onaylandı: `dim_tarih`/`dim_musteri` tablo CHECK'lerinin `v_kalite_boyut` ve commit
+öncesi denetime taşınması (T7); adedi aşan iadenin çakışma yerine reddedilmesi (E2); tekil müşteri
+sorgusunun doğrulanmamış numaraları saymaması (K13).
+
+## K14 bulgusu: iş sorusu 2'de iki ölçüt farklı sonuç veriyor
+
+İzmir şubeleri, 2023 2. çeyrek → 2024 2. çeyrek (gerçek ambar, TL):
+
+| Kategori | 2023 Ç2 | 2024 Ç2 | TL artışı | Yüzde artışı |
+|---|---|---|---|---|
+| **Elektronik** | 1.892.255,4600 | 2.846.777,9050 | **954.522,4450** | 50,4436 |
+| **Giyim** | 983.823,8600 | 1.810.765,2750 | 826.941,4150 | **84,0538** |
+| Kırtasiye | 158.677,2950 | 291.787,7250 | 133.110,4300 | 83,8875 |
+
+Karar: hocadan farklı bir açıklama gelmedikçe **yüzdesel artış** yorumu (Giyim) geçici olarak korunur.
+Not: Giyim ile Kırtasiye arasındaki fark yalnız 0,17 puandır; iade ya da karantina kurallarındaki küçük
+bir değişiklik bu cevabı değiştirebilir.
 
 ## K12 koşulları
 
