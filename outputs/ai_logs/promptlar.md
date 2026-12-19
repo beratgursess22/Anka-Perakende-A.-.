@@ -842,3 +842,70 @@ Ardından Aşama 4'e geç:
 Bu aşamada tahmin modeline veya dashboard geliştirmeye başlama. Aşama 4 sonunda sonuçları ve kalan riskleri onayıma sun.
 [yapıştırılan metin sonu]
 ~~~~
+
+## Prompt 15 — 19.12.2026 15:48
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 4 onaylandı. ETL ve iş sorularını yeniden açmadan Aşama 5 — Satış Tahmin Modeli aşamasına geç.
+1. Veri hazırlama
+
+* Tahminin veri kaynağı DuckDB ambarındaki `v_kontrol_aylik` görünümü olsun.
+* Aylık net satışları Ocak 2023 – Haziran 2025 arasında kesintisiz 30 gözlem olarak hazırla.
+* İlk 24 ayı eğitim, son 6 ayı geçmiş dönem testi için kullan.
+* Test döneminin gerçekleşen değerlerini model eğitiminde veya parametre tahmininde kullanma.
+
+2. Keşifsel analiz
+
+* Trend, mevsimsellik, aykırı değer ve durağanlık analizi yap.
+* Gerekli grafik ve istatistikleri üret.
+* Yeni şubenin açılışının ve karantina kararının tahmin üzerindeki olası etkisini değerlendir.
+
+3. Model karşılaştırması
+Aşağıdaki yöntemleri verinin uzunluğuna ve özelliklerine uygun şekilde değerlendir:
+
+* Naive
+* Seasonal Naive
+* Büyüme oranlı Seasonal Naive
+* Holt
+* Holt-Winters / ETS
+* ARIMA / SARIMA
+* Trend ve mevsimsellik içeren regresyon
+
+Her modeli aynı 24 aylık eğitim verisiyle kurarak sonraki altı ayı tahmin et. Model sayısını artırmak için gereksiz karmaşıklık oluşturma.
+4. Model değerlendirme
+
+* MAE, RMSE, MAPE ve WAPE değerlerini hesapla.
+* Modelleri ortak karşılaştırma tablosunda göster.
+* Model seçim ölçütünü önceden belirle ve sonucu gerekçelendir.
+* Altı aylık test döneminden model seçiminde yararlanıldığını ve ayrı bir bağımsız test döneminin bulunmadığını açıkça belirt.
+* Model yakınsamıyorsa veya sonuçları güvenilir değilse bunu gizleme.
+
+5. Nihai tahmin
+Seçilen modeli Ocak 2023 – Haziran 2025 döneminin 30 aylık verisiyle yeniden eğit.
+Temmuz, Ağustos ve Eylül 2025 için aylık toplam net satış tahminlerini üret. Mümkünse yönteme uygun tahmin aralıkları hesapla ve sınırlamalarını açıkla.
+6. Veri ambarı entegrasyonu
+
+* `tahmin.py` dosyasını tamamla.
+* `python tahmin.py --ambar data/warehouse/anka.duckdb` komutu çalışmalı.
+* Sonuçları teknik standartlardaki `fact_tahmin` tablosuna yaz.
+* Ocak–Haziran 2025 test sonuçlarını nihai tahminlerle karıştırma.
+* Yeni satış verisi ETL ile yüklendiğinde teslim edilmiş tahminler değişmemeli.
+* Temmuz gerçekleşen verisi sonradan gelse bile teslim tahmini gelecekteki veriyle yeniden hesaplanmamalı.
+
+7. Çıktılar
+
+* Model karşılaştırma tablosu
+* Geçmiş dönem tahmin ve gerçekleşen değerleri
+* Tahmin hata metrikleri
+* Üç aylık nihai tahmin tablosu
+* Grafikler
+* `docs/tahmin_modeli.md`
+* Tahmin modülleri ve testleri
+
+8. Doğrulama
+Veri sızıntısı, tarih ayrımı, hesaplamalar, tahmin tablosu ve artımlı ETL sonrasında tahminlerin korunması için testler ekle.
+Mevcut ETL sonuçlarını ve cevaplar.json dosyasını değiştirme. Dashboard geliştirmeye henüz başlama. Konuşma kayıtlarını güncelle, imzasız commit oluştur ve push yapma.
+Aşama 5 sonunda model karşılaştırmalarını, seçilen modeli, hata oranlarını, üç aylık tahmini ve riskleri onayıma sun.
+[yapıştırılan metin sonu]
+~~~~

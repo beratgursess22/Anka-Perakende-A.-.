@@ -91,12 +91,17 @@ python -m pytest
 `data/raw` git deposunda yoktur; `grup_08.zip` içindeki dosyaları bu klasöre kopyalayın.
 Ham veri yoksa gerçek veriye bağlı testler atlanır.
 
-## Henüz uygulanmayanlar
-
-Aşağıdaki komut argümanları kabul eder ama "uygulanmadı" iletisiyle çıkış kodu 1 döndürür:
+## Satış tahmini
 
 ```bash
 python tahmin.py --ambar data/warehouse/anka.duckdb
+```
+
+`fact_tahmin` tablosunu yazar (Temmuz–Eylül 2025). Tablo doluysa teslim tahmini korunur; `--yeniden`
+aynı eğitim sınırıyla (Haziran 2025) yeniden hesaplar. Tablolar, grafikler ve belge:
+
+```bash
+python -m src.forecasting.report --ambar data/warehouse/anka.duckdb --duyarlilik data/raw
 ```
 
 ## Teslim paketi denetimi (son aşamada yapılacak)

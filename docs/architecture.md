@@ -1,6 +1,6 @@
 # Sistem Mimarisi
 
-Durum: Aşama 3 (ETL) tamamlandı; ayrıntı [etl.md](etl.md). Tahmin ve dashboard henüz yazılmadı.
+Durum: Aşama 3 (ETL) tamamlandı; ayrıntı [etl.md](etl.md). Tahmin (Aşama 5) yazıldı ([tahmin_modeli.md](tahmin_modeli.md)); dashboard henüz yazılmadı.
 Veri modeli: [data_model.md](data_model.md), [granularity.md](granularity.md).
 
 ## Veri akışı
@@ -25,7 +25,7 @@ flowchart LR
 | Bileşen | Sorumluluk | Yapmadığı | Durum |
 |---|---|---|---|
 | `etl.py` | Argümanları okur, adımları sırayla çağırır, günlük tutar | İş mantığı; `fact_tahmin`'e erişim | Hazır (Aşama 3) |
-| `tahmin.py` | `src/forecasting` çağırır, `fact_tahmin`'i yazar | Diğer tabloları değiştirme | İskelet |
+| `tahmin.py` | `src/forecasting` çağırır, `fact_tahmin`'i yazar | Diğer tabloları değiştirme | Hazır (Aşama 5) |
 | `src/extract` | Dosya keşfi, kodlama tespiti, ham okuma | Değer dönüştürme | Hazır |
 | `src/transform` | Tarih, şube, metin, iletişim normalizasyonu; kişi eşleme | Ambara yazma | Saf fonksiyonlar hazır |
 | `src/validation` | Kalite kontrolleri, profil, raporlar; ileride yükleme öncesi kurallar | Veriyi sessizce düzeltme | Keşif kısmı hazır |

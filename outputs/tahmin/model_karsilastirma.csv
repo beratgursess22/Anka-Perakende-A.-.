@@ -1,0 +1,8 @@
+model,mae,rmse,mape,wape,yanlilik,parametre,yakinsadi,secilebilir,secilen,not
+Naive,3244972.6333,3691086.9357,34.4263,29.8087,27.1331,0,True,False,False,
+Seasonal Naive,3191348.7683,3584554.3181,28.3021,29.3161,-29.3161,0,True,True,False,
+Büyümeli Seasonal Naive,1987880.3872,2344334.3088,18.9193,18.2609,14.1664,1,True,True,False,yıllık büyüme katsayısı 1.6152
+Holt,4473534.9506,4811212.7699,45.9411,41.0945,41.0945,4,False,False,False,"alpha=0.950, beta=0.000; ConvergenceWarning: Optimization failed to converge. Check mle_retvals."
+Holt-Winters,1342811.7078,1598462.0025,12.0550,12.3352,3.7502,17,True,True,True,"alpha=0.237, beta=0.237, gamma=0.000"
+SARIMA,1992729.7950,2352961.6238,18.9703,18.3055,14.2779,2,True,True,False,"SARIMA(0,0,0)(0,1,0)12, mevsimsel fark sonrası 12 gözlem"
+Regresyon (eğilim + ay),1736162.8680,2028321.6412,16.2694,15.9486,12.1742,13,True,True,False,"aylık eğilim %4.08, R²=0.985, artık serbestlik derecesi 11"

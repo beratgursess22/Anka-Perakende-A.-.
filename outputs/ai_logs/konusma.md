@@ -1873,3 +1873,169 @@ Cevaplar üretildi. K1 (karantina) kararı S1, S4 ve S5'i etkiliyor; bunu rapord
 > Araç — mcp__ccd_turn__update_plan
 
 > Araç — Bash: Update docs, run tests, stage and scan
+
+> Araç — Bash: Commit phase four
+
+> Araç — Bash: Delete the two temporary export folders
+
+**Claude (14:09):**
+
+İki hatayı giderdim ve Aşama 4'ü tamamladım: [cevaplar.json](cevaplar.json) gerçek ambardan otomatik üretildi. 218 testin tamamı geçti. Commit `5b42a95` imzasız, push yapmadım. Tahmin ve dashboard'a başlamadım.
+
+**Düzeltmeler**
+- **Onaylı satış düzeltmesi:** satışın bütün iadeleri E1, E2 ve E7–E10 için yeniden denetleniyor; ihlalde işlem tamamen geri alınıyor.
+- **Yeni CSV ile düzeltme:** eski hatalı satır dosyada dururken düzeltilmişi artık yükleniyor. Karantinadaki (999 adet) bir satır düzeltilirse bağlı iadesi de yükleniyor.
+- **Ret kayıtları:** silinmeden "kapatıldı" oluyor. Farklı zamanlı iadeler birleştirilmiyor; böyle bir düzeltmede eski kaydı `python -m tools.duzelt ret` ile elle kapatıyorsun.
+
+Gerçek veri değişmedi: 66.062 fact satırı ve 237.426.473,33 TL.
+
+**Cevaplar**
+
+| Soru | Cevap |
+|---|---|
+| S1: 2024'ün en yüksek net satışlı şubesi | SB07, 22.962.017,43 TL |
+| S2: İzmir 2. çeyrekte en çok artan kategori | Giyim, %84,05 |
+| S3: öğrenci ortalama sipariş tutarı | 4.131,46 TL (2.285 sipariş) |
+| S4: iade oranı en yüksek kategori | Giyim, %10,17 |
+| S5: tatil günlerinin farkı | %−9,17 |
+| S6: tekil müşteri | 1.721 |
+
+S2'de TL ölçütüyle cevap Elektronik olurdu (954.522,45 TL, %50,44). Yöntemler, filtreler ve sıralamalar [docs/is_sorulari.md](docs/is_sorulari.md) dosyasında. Altı sorguyu ayrı bir pandas hesabıyla da doğruladım. JSON ve belge aynı koddan üretiliyor; dashboard ve rapor da bunu kullanacak.
+
+**Kalan riskler**
+- **Karantina kararı (K1) en büyük risk.** Hocanın beklenen değerleri 999'lu 10 satırı içeriyorsa üç cevap değişir:
+
+  | Soru | Bizim cevap | Karantina dahil |
+  |---|---|---|
+  | S1 tutarı | 22.962.017,43 TL | 25.356.530,52 TL (yaklaşık %10 fark) |
+  | S4 oranı | %10,17 | %9,99 |
+  | S5 | %−9,17 | %−12,79 |
+
+- **S2 hassas:** Kırtasiye %83,89 ile Giyim'in yalnız 0,17 puan gerisinde.
+- **S5 yorumu:** ortalamaya hafta sonları dahil; tatil olarak yalnız dosyadaki 14 gün sayılıyor.
+- **Otomatik kapatma:** aynı sipariş ve satırda geçerli bir satış yüklenince bekleyen eski kayıt kapanıyor. Bunun gerçekten bir düzeltme olduğunu kaynaktan doğrulayamıyoruz.
+
+Aşama 4 sonuçlarını onaylayıp tahmin modeline (Aşama 5) geçelim mi?
+
+**Claude (14:16):**
+
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+## Prompt 15 — 19.12.2026 15:48
+
+~~~~text
+[yapıştırılan metin başlangıcı]
+Aşama 4 onaylandı. ETL ve iş sorularını yeniden açmadan Aşama 5 — Satış Tahmin Modeli aşamasına geç.
+1. Veri hazırlama
+
+* Tahminin veri kaynağı DuckDB ambarındaki `v_kontrol_aylik` görünümü olsun.
+* Aylık net satışları Ocak 2023 – Haziran 2025 arasında kesintisiz 30 gözlem olarak hazırla.
+* İlk 24 ayı eğitim, son 6 ayı geçmiş dönem testi için kullan.
+* Test döneminin gerçekleşen değerlerini model eğitiminde veya parametre tahmininde kullanma.
+
+2. Keşifsel analiz
+
+* Trend, mevsimsellik, aykırı değer ve durağanlık analizi yap.
+* Gerekli grafik ve istatistikleri üret.
+* Yeni şubenin açılışının ve karantina kararının tahmin üzerindeki olası etkisini değerlendir.
+
+3. Model karşılaştırması
+Aşağıdaki yöntemleri verinin uzunluğuna ve özelliklerine uygun şekilde değerlendir:
+
+* Naive
+* Seasonal Naive
+* Büyüme oranlı Seasonal Naive
+* Holt
+* Holt-Winters / ETS
+* ARIMA / SARIMA
+* Trend ve mevsimsellik içeren regresyon
+
+Her modeli aynı 24 aylık eğitim verisiyle kurarak sonraki altı ayı tahmin et. Model sayısını artırmak için gereksiz karmaşıklık oluşturma.
+4. Model değerlendirme
+
+* MAE, RMSE, MAPE ve WAPE değerlerini hesapla.
+* Modelleri ortak karşılaştırma tablosunda göster.
+* Model seçim ölçütünü önceden belirle ve sonucu gerekçelendir.
+* Altı aylık test döneminden model seçiminde yararlanıldığını ve ayrı bir bağımsız test döneminin bulunmadığını açıkça belirt.
+* Model yakınsamıyorsa veya sonuçları güvenilir değilse bunu gizleme.
+
+5. Nihai tahmin
+Seçilen modeli Ocak 2023 – Haziran 2025 döneminin 30 aylık verisiyle yeniden eğit.
+Temmuz, Ağustos ve Eylül 2025 için aylık toplam net satış tahminlerini üret. Mümkünse yönteme uygun tahmin aralıkları hesapla ve sınırlamalarını açıkla.
+6. Veri ambarı entegrasyonu
+
+* `tahmin.py` dosyasını tamamla.
+* `python tahmin.py --ambar data/warehouse/anka.duckdb` komutu çalışmalı.
+* Sonuçları teknik standartlardaki `fact_tahmin` tablosuna yaz.
+* Ocak–Haziran 2025 test sonuçlarını nihai tahminlerle karıştırma.
+* Yeni satış verisi ETL ile yüklendiğinde teslim edilmiş tahminler değişmemeli.
+* Temmuz gerçekleşen verisi sonradan gelse bile teslim tahmini gelecekteki veriyle yeniden hesaplanmamalı.
+
+7. Çıktılar
+
+* Model karşılaştırma tablosu
+* Geçmiş dönem tahmin ve gerçekleşen değerleri
+* Tahmin hata metrikleri
+* Üç aylık nihai tahmin tablosu
+* Grafikler
+* `docs/tahmin_modeli.md`
+* Tahmin modülleri ve testleri
+
+8. Doğrulama
+Veri sızıntısı, tarih ayrımı, hesaplamalar, tahmin tablosu ve artımlı ETL sonrasında tahminlerin korunması için testler ekle.
+Mevcut ETL sonuçlarını ve cevaplar.json dosyasını değiştirme. Dashboard geliştirmeye henüz başlama. Konuşma kayıtlarını güncelle, imzasız commit oluştur ve push yapma.
+Aşama 5 sonunda model karşılaştırmalarını, seçilen modeli, hata oranlarını, üç aylık tahmini ve riskleri onayıma sun.
+[yapıştırılan metin sonu]
+~~~~
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: List project files and read forecast requirements
+
+> Araç — Bash: Read schema, view, and assignment forecast section
+
+> Araç — Bash: Inspect forecast schema, libraries, and monthly data
+
+> Araç — Bash: Check existing drawing code and libraries
+
+> Araç — Bash: Write forecasting modules and run the backtest
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Skill
+
+**Claude (15:50):**
+
+Holt-Winters geçmiş dönem testinde en düşük hatayı verdi (WAPE %12,34). Şimdi keşifsel analizi, grafikleri ve tahmin belgesini yazıyorum.
+
+> Araç — Bash: Write analysis, chart and report modules and generate outputs
+
+> Araç — mcp__ccd_turn__update_plan
+
+> Araç — Bash: Check Holt-Winters sensitivity to settings
+
+> Araç — Read: ~/Desktop/Anka-Perakende-A.-./outputs/tahmin/06_nihai_tahmin.png
+
+> Araç — Read: ~/Desktop/Anka-Perakende-A.-./outputs/tahmin/05_gecmis_donem.png
+
+> Araç — Read: ~/Desktop/Anka-Perakende-A.-./outputs/tahmin/04_otokorelasyon.png
+
+> Araç — Bash: Read existing test helpers
+
+> Araç — Bash: Add tests and commentary, then run all tests in parallel
+
+> Araç — Bash: Update status docs and view remaining sections
+
+> Araç — Read: ~/Desktop/Anka-Perakende-A.-./outputs/tahmin/07_yeni_sube.png
+
+> Araç — Bash: Update docs and verify ETL data is unchanged
+
+> Araç — mcp__ccd_turn__update_plan
+
+**Claude (15:53):**
+
+Gerçek veri ve `cevaplar.json` değişmedi, 227 test geçti. Şimdi geçici ambar kopyasını silip konuşma kaydını güncelliyor ve commit atıyorum.
+
+> Araç — Bash: Delete my temporary warehouse copy
+
+> Araç — Bash: Update conversation log, stage, and scan for personal data
